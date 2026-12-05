@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جلسه دهم طراحی وب: دنیای UI و UX</title>
+
+  <!-- فونت فارسی وزیرمتن از گوگل فونتس با فال‌بک سیستمی -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'Segoe UI', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+    }
+
+    /* انیمیشن‌های سفارشی برای دموی UI پرزرق‌وبرق (UX ضعیف) */
+    @keyframes neonPulse {
+      0%, 100% { box-shadow: 0 0 12px #ec4899, 0 0 24px #8b5cf6; transform: scale(1); }
+      50% { box-shadow: 0 0 25px #06b6d4, 0 0 40px #ec4899; transform: scale(1.03); }
+    }
+    .flashy-btn {
+      background: linear-gradient(90deg, #ff00cc, #3333ff, #00d4ff);
+      background-size: 200% 200%;
+      animation: neonPulse 1.4s infinite ease-in-out;
+    }
+
+    /* شبیه‌سازی کوررنگی (تک‌رنگ / خاکستری) برای آزمایشگاه شماره ۶ */
+    .colorblind-sim {
+      filter: grayscale(100%) contrast(95%);
+    }
+
+    /* انیمیشن اسپینر */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* انیمیشن نرم باز شدن توضیحات */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- ==================== نوار ناوبری چسبان (Sticky Navbar) ==================== -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- لوگو و عنوان -->
+        <a href="#top" class="flex items-center gap-2.5 font-extrabold text-base sm:text-lg text-indigo-600 dark:text-indigo-400 shrink-0">
+          <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow-md">UX</span>
+          <span class="hidden sm:inline">جلسه ۱۰: UI و UX</span>
+        </a>
+
+        <!-- لینک‌های سریع -->
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto py-1 text-xs sm:text-sm font-medium">
+          <a href="#ui-vs-ux" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition">تفاوت UI و UX</a>
+          <a href="#ux-lab" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition">آزمایشگاه درست و اشتباه</a>
+          <a href="#ux-laws" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition">قوانین طلایی UX</a>
+          <a href="#quiz" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition">آزمونک کلاسی</a>
+        </nav>
+
+        <!-- دکمه تغییر تم روشن/تاریک -->
+        <button id="themeToggle" type="button" aria-label="تغییر تم روشن و تاریک"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition shrink-0 shadow-sm">
+          <span id="themeIcon" class="text-lg leading-none">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-20">
+
+    <!-- ==================== بخش ۱: هدر و تفاوت UI و UX ==================== -->
+    <section id="ui-vs-ux" class="scroll-mt-24 space-y-10">
+      <!-- هیرو -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 text-white p-7 sm:p-12 shadow-xl">
+        <div class="relative z-10 max-w-3xl space-y-4">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur text-xs sm:text-sm font-semibold">
+            🎓 دوره جامع طراحی وب — جلسه دهم
+          </span>
+          <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight">
+            جلسه دهم طراحی وب: دنیای UI و UX
+          </h1>
+          <p class="text-indigo-100 text-sm sm:text-lg leading-relaxed">
+            تا اینجای دوره با <strong class="text-white">HTML</strong> اسکلت ساختید، با <strong class="text-white">CSS</strong> ظاهرش را شکل دادید و با <strong class="text-white">JavaScript</strong> به آن جان بخشیدید.
+            امروز یاد می‌گیریم چطور محصولی بسازیم که کاربران نه تنها بتوانند از آن استفاده کنند، بلکه از کار با آن <strong class="text-white">لذت ببرند</strong>!
+          </p>
+          <div class="pt-2 flex flex-wrap gap-3">
+            <a href="#ux-lab" class="px-5 py-3 rounded-2xl bg-white text-indigo-700 font-bold text-sm sm:text-base shadow-lg hover:bg-indigo-50 transition">
+              🚀 ورود به آزمایشگاه تعاملی (۱۰ مثال زنده)
+            </a>
+            <a href="#ux-laws" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base backdrop-blur transition">
+              📚 مرور قوانین طلایی UX
+            </a>
+          </div>
+        </div>
+        <!-- دایره‌های تزئینی پس‌زمینه -->
+        <div class="pointer-events-none absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute left-24 -top-12 w-44 h-44 rounded-full bg-pink-400/20 blur-2xl"></div>
+      </div>
+
+      <!-- مقایسه کنار هم UI و UX -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- کارت UI -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-900/40 text-pink-600 dark:text-pink-400 flex items-center justify-center text-2xl">🎨</div>
+            <div>
+              <h2 class="text-xl font-extrabold">UI (رابط کاربری - User Interface)</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">چیزهایی که کاربر «می‌بیند» و «لمس می‌کند»</p>
+            </div>
+          </div>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-5">
+            UI روی زیبایی بصری، هماهنگی رنگ‌ها، فونت‌ها، دکمه‌ها، آیکون‌ها و چیدمان دقیق عناصر در صفحه تمرکز دارد.
+          </p>
+          <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+            <li class="flex items-center gap-2"><span class="text-pink-500">✔</span> پالت رنگی و کنتراست بصری</li>
+            <li class="flex items-center gap-2"><span class="text-pink-500">✔</span> تایپوگرافی (فونت، سایز، فاصله خطوط)</li>
+            <li class="flex items-center gap-2"><span class="text-pink-500">✔</span> طراحی دکمه‌ها، کارت‌ها و انیمیشن‌ها</li>
+            <li class="flex items-center gap-2"><span class="text-pink-500">✔</span> مثال روزمره: رنگ، صندلی و داشبورد شیک یک ماشین</li>
+          </ul>
+        </div>
+
+        <!-- کارت UX -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl">🧠</div>
+            <div>
+              <h2 class="text-xl font-extrabold">UX (تجربه کاربری - User Experience)</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">حسی که کاربر هنگام «استفاده» از محصول دارد</p>
+            </div>
+          </div>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-5">
+            UX به کل سفر کاربر، سادگی رسیدن به هدف، سرعت، جلوگیری از خطا و حس رضایت یا کلافگی کاربر می‌پردازد.
+          </p>
+          <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+            <li class="flex items-center gap-2"><span class="text-emerald-500">✔</span> معماری اطلاعات و مسیر حرکت کاربر (User Flow)</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-500">✔</span> کاربردپذیری (Usability) و سرعت انجام کار</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-500">✔</span> حل مسئله واقعی و کاهش بار ذهنی کاربر</li>
+            <li class="flex items-center gap-2"><span class="text-emerald-500">✔</span> مثال روزمره: نرمی فرمان، راحتی رانندگی و ایمنی ماشین</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- دموی تعاملی: فقط UI زیبا در برابر UX واقعی -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">دموی زنده کلاسی</span>
+            <h3 class="text-lg sm:text-2xl font-extrabold mt-1">تست زنده: فقط UI پرزرق‌وبرق در برابر UX واقعی</h3>
+          </div>
+          <!-- تب‌های تغییر حالت -->
+          <div class="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 self-start">
+            <button id="tabFlashy" type="button" onclick="switchUiUxDemo('flashy')"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-700 text-pink-600 dark:text-pink-400 shadow-sm">
+              ✨ فقط UI پرزرق‌وبرق (UX بد)
+            </button>
+            <button id="tabGoodUx" type="button" onclick="switchUiUxDemo('good')"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900">
+              ✅ UI تمیز + UX عالی
+            </button>
+          </div>
+        </div>
+
+        <!-- پنل ۱: فقط UI پرزرق‌وبرق -->
+        <div id="demoFlashyPanel" class="rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-fuchsia-950 via-purple-950 to-indigo-950 text-white border border-fuchsia-500/40 space-y-5 fade-in">
+          <div class="flex items-center justify-between">
+            <span class="text-xs px-3 py-1 rounded-full bg-pink-500/25 text-pink-200 border border-pink-400/40">افکت زیاد، کاربردپذیری صفر!</span>
+            <span class="text-xs text-purple-300">سعی کنید فرم زیر را پر و ارسال کنید 👇</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- بدون لیبل، پلیس‌هولدر نامفهوم، کنتراست ضعیف -->
+            <input id="flashyInput1" type="text" placeholder="چیزی بنویسید..."
+              class="w-full px-4 py-3 rounded-full bg-white/10 border border-pink-400/30 text-pink-200 placeholder-pink-300/40 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+            <input id="flashyInput2" type="text" placeholder="کد؟"
+              class="w-full px-4 py-3 rounded-full bg-white/10 border border-cyan-400/30 text-cyan-200 placeholder-cyan-300/40 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <button id="flashySubmitBtn" type="button" onclick="handleFlashySubmit()"
+              class="flashy-btn px-7 py-3 rounded-full font-extrabold text-sm text-white cursor-pointer">
+              🚀 کلیک کن تا جادو ببینی!!!
+            </button>
+            <p id="flashyMsg" class="text-xs text-pink-200 min-h-[1.25rem]"></p>
+          </div>
+        </div>
+
+        <!-- پنل ۲: UI تمیز + UX عالی -->
+        <div id="demoGoodPanel" class="hidden rounded-2xl p-6 sm:p-8 bg-slate-50 dark:bg-slate-800/60 border border-emerald-200 dark:border-emerald-800/60 space-y-5 fade-in">
+          <div class="flex items-center justify-between">
+            <span class="text-xs px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold">ساده، شفاف، سریع و قابل اعتماد</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">فرم ثبت‌نام در خبرنامه</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="goodDemoName" class="block text-sm font-semibold mb-1.5 text-slate-700 dark:text-slate-200">نام و نام خانوادگی</label>
+              <input id="goodDemoName" type="text" placeholder="مثلاً: سارا محمدی"
+                class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="goodDemoEmail" class="block text-sm font-semibold mb-1.5 text-slate-700 dark:text-slate-200">ایمیل شما</label>
+              <input id="goodDemoEmail" type="email" dir="ltr" placeholder="sara@example.com"
+                class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-left focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <button type="button" onclick="handleGoodDemoSubmit()"
+              class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+              عضویت رایگان در خبرنامه
+            </button>
+            <p id="goodDemoMsg" class="text-sm font-medium min-h-[1.25rem]"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== بخش ۲: آزمایشگاه تعاملی نمونه‌های درست و اشتباه UX ==================== -->
+    <section id="ux-lab" class="scroll-mt-24 space-y-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400">آزمایشگاه زنده کلاسی</span>
+          <h2 class="text-2xl sm:text-3xl font-black mt-1">۱۰ نمونه تعاملی از UX اشتباه در برابر UX درست</h2>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+            با هر دو طرف کلیک و کار کنید تا تفاوت حس «کلافگی» و «لذت» را عملاً تجربه کنید.
+          </p>
+        </div>
+
+        <!-- دکمه‌های فیلتر دسته‌بندی -->
+        <div id="labFilters" class="flex flex-wrap gap-2">
+          <button type="button" data-filter="all" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition">همه (۱۰)</button>
+          <button type="button" data-filter="forms" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">فرم‌ها</button>
+          <button type="button" data-filter="interaction" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">دکمه‌ها و تعامل</button>
+          <button type="button" data-filter="psychology" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">روان‌شناسی و قوانین</button>
+          <button type="button" data-filter="ethics" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">دسترس‌پذیری و اخلاق</button>
+        </div>
+      </div>
+
+      <!-- لیست ۱۰ کارت آزمایشگاه -->
+      <div class="space-y-8" id="labContainer">
+
+        <!-- ========== مثال ۱: سلسله‌مراتب بصری و دکمه‌های خطرناک ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="interaction">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۱</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">سلسله‌مراتب بصری و دکمه‌های خطرناک</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Visual Hierarchy &amp; Destructive Actions</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Bad UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-4">
+                <p class="text-sm font-medium">آیا می‌خواهید حساب کاربری و تمام پروژه‌های خود را حذف کنید؟</p>
+                <div class="flex flex-wrap gap-3">
+                  <button type="button" onclick="lab1BadDelete()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition">حذف حساب کاربری</button>
+                  <button type="button" onclick="lab1BadCancel()" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition">انصراف</button>
+                </div>
+                <p id="lab1BadStatus" class="text-xs text-slate-500 min-h-[1.25rem]">هر دو دکمه دقیقاً یک شکل هستند! امتحان کنید.</p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (Good UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-4">
+                <p class="text-sm font-medium">آیا از حذف دائمی حساب کاربری مطمئن هستید؟ این عمل قابل بازگشت نیست.</p>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" onclick="lab1GoodCancel()" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition">
+                    انصراف و نگه داشتن حساب
+                  </button>
+                  <button type="button" onclick="lab1GoodDelete()" class="px-4 py-2.5 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-sm font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                    🗑️ بله، حذف شود
+                  </button>
+                </div>
+                <p id="lab1GoodStatus" class="text-xs text-slate-500 min-h-[1.25rem]">دکمه امن برجسته است و دکمه خطرناک رنگ هشدار و متن شفاف دارد.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5">
+              <span>💡 نمایش تحلیل و دلیل علمی</span>
+            </button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              وقتی دکمه‌ی «حذف» و «انصراف» رنگ و وزن یکسانی داشته باشند، کاربر در اثر عجله ممکن است روی دکمه اشتباه کلیک کند. در UX درست، کنش امن (انصراف) به عنوان دکمه اصلی و برجسته و کنش مخرب با رنگ قرمز و اصطکاک بصری مشخص می‌شود.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۲: اعتبارسنجی فرم و پیام خطا ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="forms">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۲</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">اعتبارسنجی فرم و پیام‌های خطا</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Form Validation &amp; Error Messages</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Bad UX)
+              </div>
+              <form onsubmit="lab2BadSubmit(event)" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-3">
+                <input id="lab2BadEmail" type="text" placeholder="ایمیل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                <input id="lab2BadPass" type="password" placeholder="رمز عبور" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-bold hover:opacity-90">ثبت‌نام</button>
+                <p id="lab2BadMsg" class="text-xs font-bold text-rose-600 min-h-[1.25rem]"></p>
+              </form>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (Good UX)
+              </div>
+              <form onsubmit="lab2GoodSubmit(event)" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">ایمیل</label>
+                  <input id="lab2GoodEmail" type="text" dir="ltr" oninput="lab2ValidateEmail()" placeholder="user@domain.com"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm text-left focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <p id="lab2GoodEmailErr" class="text-xs mt-1 min-h-[1rem]"></p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">رمز عبور (حداقل ۸ کاراکتر)</label>
+                  <input id="lab2GoodPass" type="password" oninput="lab2ValidatePass()" placeholder="••••••••"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <!-- نوار قدرت رمز -->
+                  <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full mt-2 overflow-hidden">
+                    <div id="lab2PassBar" class="h-full w-0 transition-all duration-300 rounded-full"></div>
+                  </div>
+                  <p id="lab2GoodPassErr" class="text-xs mt-1 min-h-[1rem]"></p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">ایجاد حساب کاربری</button>
+                <p id="lab2GoodMsg" class="text-xs font-bold min-h-[1rem]"></p>
+              </form>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              پاک کردن تمام فیلدهای فرم پس از خطا و نمایش کدهای نامفهوم (مثل خطای ۴۰۲!) یکی از بزرگ‌ترین عوامل ترک صفحه توسط کاربران است. فرم خوب به صورت لحظه‌ای (Inline) راهنمایی می‌کند، ورودی‌های کاربر را حفظ می‌کند و دقیقاً می‌گوید مشکل کجاست.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۳: بازخورد سیستم و وضعیت بارگذاری ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="interaction">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۳</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">بازخورد سیستم و وضعیت بارگذاری (Rage Click)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">System Feedback &amp; Loading States</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Bad UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-3">
+                <p class="text-xs text-slate-500">روی دکمه زیر کلیک کنید (۳ ثانیه هیچ تغییری نشان نمی‌دهد!):</p>
+                <button type="button" onclick="lab3BadPay()" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700">
+                  پرداخت و ثبت سفارش (۲۵۰,۰۰۰ تومان)
+                </button>
+                <p id="lab3BadStatus" class="text-xs font-bold text-rose-600 min-h-[1.5rem]"></p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (Good UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+                <p class="text-xs text-slate-500">دکمه بلافاصله غیرفعال می‌شود و وضعیت پردازش را نشان می‌دهد:</p>
+                <button id="lab3GoodBtn" type="button" onclick="lab3GoodPay()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+                  <span>پرداخت و ثبت سفارش (۲۵۰,۰۰۰ تومان)</span>
+                </button>
+                <p id="lab3GoodStatus" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 min-h-[1.5rem]"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              طبق اصل «نمایش وضعیت سیستم» نیلسن، کاربر باید ظرف کمتر از ۰.۴ ثانیه بفهمد سیستم درخواستش را دریافت کرده است. نبود بازخورد باعث <strong>Rage Click</strong> (کلیک‌های عصبی پیاپی) و حتی پرداخت تکراری می‌شود!
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۴: قانون فیتز و ناحیه کلیک ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="psychology">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۴</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">قانون فیتز و اندازه ناحیه کلیک</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Fitts's Law &amp; Click Targets</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Bad UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-3">
+                <p class="text-xs text-slate-500">سعی کنید روی متن گزینه‌ها کلیک کنید (فقط مربع ریز کار می‌کند!):</p>
+                <div class="space-y-2 text-sm">
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" class="w-3 h-3" />
+                    <span class="select-none">ارسال پیامک اطلاع‌رسانی</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" class="w-3 h-3" />
+                    <span class="select-none">دریافت فاکتور رسمی</span>
+                  </div>
+                </div>
+                <div class="pt-2 flex items-center gap-1 text-xs">
+                  <span>عملیات:</span>
+                  <button type="button" onclick="this.nextElementSibling.textContent='تیک خورد'" class="px-1 py-0.5 text-[10px] bg-slate-200 dark:bg-slate-700 rounded">✏️</button>
+                  <button type="button" class="px-1 py-0.5 text-[10px] bg-slate-200 dark:bg-slate-700 rounded">🗑️</button>
+                  <button type="button" class="px-1 py-0.5 text-[10px] bg-slate-200 dark:bg-slate-700 rounded">📤</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (Good UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2.5">
+                <p class="text-xs text-slate-500">کل کارت قابل کلیک است و دکمه‌ها حداقل ۴۴ پیکسل ارتفاع دارند:</p>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer transition">
+                  <input type="checkbox" class="w-5 h-5 accent-emerald-600" />
+                  <span class="text-sm font-medium">ارسال پیامک اطلاع‌رسانی</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer transition">
+                  <input type="checkbox" class="w-5 h-5 accent-emerald-600" />
+                  <span class="text-sm font-medium">دریافت فاکتور رسمی</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              بر اساس <strong>قانون فیتز (Fitts's Law)</strong>، هرچه هدف بزرگ‌تر و نزدیک‌تر باشد، کلیک روی آن سریع‌تر و کم‌خطاتر است. همیشه از تگ <code>&lt;label&gt;</code> برای چک‌باکس‌ها استفاده کنید و ناحیه لمس در موبایل را حداقل 44×44 پیکسل در نظر بگیرید.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۵: پیشگیری از خطا و قابلیت بازگردانی (Undo) ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="interaction">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۵</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">پیشگیری از خطا و قابلیت بازگردانی (Undo)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Error Prevention &amp; Undo</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">❌ نمونه اشتباه (Bad UX)</span>
+                <button type="button" onclick="lab5ResetBad()" class="text-xs text-slate-500 hover:underline">ریست لیست</button>
+              </div>
+              <div id="lab5BadList" class="space-y-2"></div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">✅ نمونه درست (Good UX)</span>
+                <button type="button" onclick="lab5ResetGood()" class="text-xs text-slate-500 hover:underline">ریست لیست</button>
+              </div>
+              <div id="lab5GoodList" class="space-y-2"></div>
+              <!-- نوتیفیکیشن بازگردانی -->
+              <div id="lab5UndoToast" class="hidden items-center justify-between gap-3 p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs sm:text-sm shadow-lg fade-in">
+                <span id="lab5UndoText">آیتم حذف شد.</span>
+                <button type="button" onclick="lab5Undo()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold hover:bg-amber-300 transition shrink-0">
+                  بازگردانی (<span id="lab5Timer">5</span>)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              انسان‌ها اشتباه می‌کنند! به جای پاپ‌آپ‌های آزاردهنده «آیا مطمئنید؟»، بهترین الگو برای حذف‌های روزمره (مثل Gmail) حذف سریع همراه با دکمه <strong>Undo (بازگردانی)</strong> است که حس امنیت و کنترل به کاربر می‌دهد.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۶: کنتراست رنگ و دسترس‌پذیری ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="ethics">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۶</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">کنتراست رنگ و دسترس‌پذیری (Accessibility)</h3>
+            </div>
+            <button id="cbToggleBtn" type="button" onclick="toggleColorblindSim()"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 hover:opacity-90 transition">
+              👁️ شبیه‌سازی کوررنگی: خاموش
+            </button>
+          </div>
+
+          <div id="lab6Wrapper" class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800 transition-all duration-300">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Bad UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+                <p class="text-xs text-gray-300 leading-relaxed">
+                  این یک متن بسیار مهم درباره شرایط گارانتی است که با رنگ خاکستری خیلی روشن روی پس‌زمینه سفید نوشته شده و خواندن آن چشم را خسته می‌کند.
+                </p>
+                <div class="flex items-center gap-4 pt-2 text-xs text-gray-600">
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span> سرور A</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> سرور B</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (Good UX)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+                <p class="text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-medium">
+                  این متن با کنتراست استاندارد (WCAG AA) و اندازه فونت مناسب نوشته شده و در هر نوری به راحتی خوانده می‌شود.
+                </p>
+                <div class="flex flex-wrap items-center gap-3 pt-1 text-xs font-bold">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">✔ سرور A: آنلاین</span>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800">✖ سرور B: قطع شده</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              دکمه «شبیه‌سازی کوررنگی» را بزنید! می‌بینید که در نمونه اشتباه، تشخیص سرور آنلاین و آفلاین غیرممکن می‌شود. هرگز اطلاعات مهم را <strong>فقط با رنگ</strong> منتقل نکنید؛ همیشه آیکون و متن واضح اضافه کنید.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۷: قانون هیک و بار شناختی ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="psychology">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۷</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">قانون هیک و بار شناختی (Hick's Law)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Hick's Law &amp; Cognitive Load</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (۱۲ گزینه شلوغ!)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50">
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">پلن پایه ۱</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">پلن پایه ۲</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">برنزی</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">برنزی+</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">نقره‌ای</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">نقره‌ای پرو</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">طلایی</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">طلایی مکس</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">الماسی</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">شرکتی ۱</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">شرکتی ۲</button>
+                  <button type="button" onclick="lab7Pick(this,'bad')" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">سفارشی</button>
+                </div>
+                <p id="lab7BadMsg" class="text-xs text-slate-500 mt-3 min-h-[1rem]"></p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (۳ انتخاب شفاف + پیشنهاد محبوب)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                  <button type="button" onclick="lab7Pick(this,'good')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">
+                    <div class="font-bold text-sm">شروع</div>
+                    <div class="text-xs text-slate-500 mt-1">رایگان</div>
+                  </button>
+                  <button type="button" onclick="lab7Pick(this,'good')" class="relative p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 transition">
+                    <span class="absolute -top-2.5 right-1/2 translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold whitespace-nowrap">پیشنهاد محبوب</span>
+                    <div class="font-extrabold text-sm text-emerald-700 dark:text-emerald-300">حرفه‌ای</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">۹۹ هزارتومان</div>
+                  </button>
+                  <button type="button" onclick="lab7Pick(this,'good')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">
+                    <div class="font-bold text-sm">تیمی</div>
+                    <div class="text-xs text-slate-500 mt-1">۲۹۰ هزارتومان</div>
+                  </button>
+                </div>
+                <p id="lab7GoodMsg" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold min-h-[1rem]"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              طبق <strong>قانون هیک</strong>، هرچه تعداد گزینه‌ها بیشتر شود، زمان تصمیم‌گیری کاربر به شدت افزایش می‌یابد و حتی ممکن است کلاً از خرید منصرف شود (فلج تحلیل). دسته‌بندی به ۳ گزینه و مشخص کردن گزینه پیشنهادی تصمیم‌گیری را بسیار ساده می‌کند.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۸: الگوهای تاریک در برابر طراحی اخلاقی ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="ethics">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۸</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">الگوهای تاریک (Dark Patterns) در برابر طراحی اخلاقی</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Dark Patterns vs. Ethical UX</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (Confirmshaming و تیک از پیش زده شده)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-3 text-center">
+                <p class="font-extrabold text-sm">🎁 ۲۰٪ تخفیف ویژه فقط برای باهوش‌ها!</p>
+                <label class="flex items-center justify-center gap-2 text-[11px] text-slate-400">
+                  <input type="checkbox" checked class="w-3.5 h-3.5" />
+                  <span>موافقم روزانه ۱۰ ایمیل تبلیغاتی و پیامک دریافت کنم</span>
+                </label>
+                <button type="button" onclick="document.getElementById('lab8BadMsg').textContent='تله! شما بدون اینکه بخواهید عضو لیست اسپم شدید.'"
+                  class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">بله، من باهوشم و تخفیف می‌خواهم!</button>
+                <button type="button" onclick="document.getElementById('lab8BadMsg').textContent='کاربر با حس تحقیر صفحه را می‌بندد!'"
+                  class="text-[11px] text-slate-400 hover:underline">نه، دوست دارم پول بیشتری بدهم و گران‌تر بخرم</button>
+                <p id="lab8BadMsg" class="text-xs text-rose-600 font-semibold min-h-[1rem]"></p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (محترمانه و شفاف)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3 text-center">
+                <p class="font-extrabold text-sm">🎁 دریافت کد ۲۰٪ تخفیف اولین خرید</p>
+                <label class="flex items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" class="w-4 h-4 accent-emerald-600" />
+                  <span>مایل به دریافت خبرنامه هفتگی هستم (اختیاری)</span>
+                </label>
+                <div class="flex gap-2.5">
+                  <button type="button" onclick="document.getElementById('lab8GoodMsg').textContent='عالی! کد تخفیف با احترام و شفافیت ارسال شد.'"
+                    class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition">دریافت کد تخفیف</button>
+                  <button type="button" onclick="document.getElementById('lab8GoodMsg').textContent='پنجره بدون ایجاد حس بد بسته شد.'"
+                    class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">نه، ممنون</button>
+                </div>
+                <p id="lab8GoodMsg" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold min-h-[1rem]"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              <strong>Dark Patterns</strong> ترفندهایی برای فریب کاربر هستند (مثل شرمسار کردن کاربر برای رد کردن پیشنهاد یا زدن تیک خبرنامه به صورت پیش‌فرض). این کار شاید در کوتاه‌مدت کلیک بگیرد، اما اعتماد کاربر را برای همیشه نابود می‌کند.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۹: حالت خالی (Empty State) ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="interaction">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۹</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">طراحی حالت خالی (Empty State)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Empty States &amp; Guidance</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (بن‌بست سرد)
+              </div>
+              <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 text-center">
+                <p class="text-sm text-slate-400">هیچ موردی در سبد خرید وجود ندارد.</p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (راهنمایی و فراخوان به عمل)
+              </div>
+              <div id="lab9GoodCart" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 text-center space-y-3">
+                <div class="text-4xl">🛒</div>
+                <h4 class="font-bold text-sm">سبد خرید شما هنوز خالی است!</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">می‌توانید از محصولات پرفروش دیدن کنید یا یک محصول نمونه اضافه کنید.</p>
+                <button type="button" onclick="lab9AddSample()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+                  + افزودن محصول نمونه به سبد
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              صفحات خالی (سبد خرید خالی، نتیجه جستجوی خالی و...) نباید بن‌بست باشند. یک <strong>Empty State</strong> خوب با لحنی دوستانه توضیح می‌دهد چرا صفحه خالی است و با یک دکمه CTA واضح، قدم بعدی را به کاربر نشان می‌دهد.
+            </div>
+          </div>
+        </article>
+
+        <!-- ========== مثال ۱۰: نشانه‌های بصری و Affordance ========== -->
+        <article class="lab-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" data-category="psychology">
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black flex items-center justify-center text-sm">۱۰</span>
+              <h3 class="text-lg sm:text-xl font-extrabold">نشانه‌های بصری و Affordance (قابلیت درک عملکرد)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Affordance &amp; Signifiers</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+            <!-- Bad UX -->
+            <div class="p-5 sm:p-6 bg-rose-50/40 dark:bg-rose-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                <span>❌</span> نمونه اشتباه (ظاهر فریبنده)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                  <!-- برچسب غیرقابل کلیک با ظاهر دکمه! -->
+                  <span onclick="document.getElementById('lab10BadMsg').textContent='این دکمه نبود! فقط یک برچسب (Tag) تزئینی بود!'"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md cursor-default">ارسال رایگان</span>
+                  <!-- لینک واقعی بدون هیچ نشانه بصری -->
+                  <span onclick="document.getElementById('lab10BadMsg').textContent='آفرین! این متن ساده در واقع لینک قوانین بود!'"
+                    class="text-sm text-slate-800 dark:text-slate-200 cursor-text">مشاهده قوانین بازگشت کالا</span>
+                </div>
+                <p id="lab10BadMsg" class="text-xs text-rose-600 font-semibold min-h-[1rem]">حدس بزنید کدام مورد واقعاً قابل کلیک است؟</p>
+              </div>
+            </div>
+
+            <!-- Good UX -->
+            <div class="p-5 sm:p-6 bg-emerald-50/40 dark:bg-emerald-950/15 space-y-4">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <span>✅</span> نمونه درست (ظاهر هماهنگ با عملکرد)
+              </div>
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 space-y-4">
+                <div class="flex flex-wrap items-center gap-4">
+                  <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium">🚚 ارسال رایگان</span>
+                  <button type="button" onclick="document.getElementById('lab10GoodMsg').textContent='لینک قوانین با موفقیت باز شد!'"
+                    class="text-sm font-bold text-indigo-600 dark:text-indigo-400 underline underline-offset-4 hover:text-indigo-800 dark:hover:text-indigo-300 cursor-pointer transition">
+                    مشاهده قوانین بازگشت کالا ←
+                  </button>
+                </div>
+                <p id="lab10GoodMsg" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold min-h-[1rem]">برچسب‌ها ظاهر ساده دارند و لینک‌ها زیرخط، رنگ متمایز و نشانگر دست دارند.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:px-6 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="toggleExplain(this)" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">💡 نمایش تحلیل و دلیل علمی</button>
+            <div class="explain-box hidden mt-3 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed fade-in">
+              <strong>Affordance</strong> یعنی ظاهر یک عنصر باید نشان دهد چطور می‌توان با آن کار کرد. اگر برچسب غیرقابل کلیک شبیه دکمه سه‌بعدی باشد، کاربر گیج می‌شود؛ و اگر لینک شبیه متن عادی باشد، کاربر اصلاً آن را پیدا نمی‌کند.
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ==================== بخش ۳: قوانین طلایی و چک‌لیست UX ==================== -->
+    <section id="ux-laws" class="scroll-mt-24 space-y-10">
+      <div>
+        <span class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400">دانش پایه هر طراح وب</span>
+        <h2 class="text-2xl sm:text-3xl font-black mt-1">قوانین طلایی و نکات جامع UX</h2>
+      </div>
+
+      <!-- کارت‌های آکاردئونی قوانین UX -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="lawsGrid">
+        <!-- قانون جیکوب -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>🧭 قانون جیکوب (Jakob's Law)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            کاربران بیشتر وقت خود را در سایت‌های <strong>دیگر</strong> می‌گذرانند؛ بنابراین انتظار دارند سایت شما هم مثل سایت‌های آشنای دیگر کار کند. خلاقیت عجیب در جای سبد خرید یا منو باعث سردرگمی می‌شود!
+          </p>
+        </div>
+
+        <!-- قانون هیک -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>⚖️ قانون هیک (Hick's Law)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            زمان تصمیم‌گیری با افزایش تعداد و پیچیدگی گزینه‌ها افزایش می‌یابد. گزینه‌ها را ساده، دسته‌بندی‌شده و محدود نگه دارید تا کاربر دچار سردرگمی نشود.
+          </p>
+        </div>
+
+        <!-- قانون فیتز -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>🎯 قانون فیتز (Fitts's Law)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            زمان رسیدن به یک هدف به فاصله و اندازه آن بستگی دارد. دکمه‌های مهم (مثل ثبت سفارش) را بزرگ، در دسترس و با فاصله کافی از دکمه‌های خطرناک طراحی کنید.
+          </p>
+        </div>
+
+        <!-- قانون میلر -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>🧩 قانون میلر (Miller's Law — 7±2)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            حافظه کوتاه‌مدت انسان به طور میانگین فقط ۵ تا ۹ مورد را همزمان نگه می‌دارد. اطلاعات را تکه‌تکه (Chunking) کنید؛ مثل نمایش شماره کارت به صورت ۴ رقم ۴ رقم!
+          </p>
+        </div>
+
+        <!-- آستانه دوهرتی -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>⚡ آستانه دوهرتی (Doherty Threshold &lt; 400ms)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            وقتی پاسخ سیستم زیر ۴۰۰ میلی‌ثانیه باشد، تمرکز کاربر حفظ می‌شود. اگر فرآیندی بیشتر طول می‌کشد، حتماً از Skeleton Loading یا نوار پیشرفت استفاده کنید.
+          </p>
+        </div>
+
+        <!-- اثر زیبایی-کاربردپذیری -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>✨ اثر زیبایی-کاربردپذیری (Aesthetic-Usability)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <p class="law-content hidden mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed fade-in">
+            کاربران ناخودآگاه طراحی‌های زیباتر را کاربردپذیرتر تصور می‌کنند و خطاهای کوچک آن‌ها را راحت‌تر می‌بخشند؛ اما زیبایی هرگز جایگزین UX شکسته نمی‌شود.
+          </p>
+        </div>
+
+        <!-- اصول دهگانه نیلسن -->
+        <div class="md:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <button type="button" onclick="toggleLaw(this)" class="w-full flex items-center justify-between text-right font-extrabold text-base">
+            <span>📜 خلاصه کاربردی اصول دهگانه یاکوب نیلسن (10 Usability Heuristics)</span>
+            <span class="law-arrow text-indigo-500 transition-transform">▼</span>
+          </button>
+          <div class="law-content hidden mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 fade-in">
+            <div>۱. نمایش شفاف وضعیت سیستم</div>
+            <div>۲. تطابق سیستم با زبان واقعی کاربر</div>
+            <div>۳. آزادی و کنترل کاربر (Undo / خروج آسان)</div>
+            <div>۴. ثبات و پیروی از استانداردها</div>
+            <div>۵. پیشگیری از خطا قبل از وقوع</div>
+            <div>۶. تشخیص به جای به یاد سپردن</div>
+            <div>۷. انعطاف‌پذیری و میانبرها برای حرفه‌ای‌ها</div>
+            <div>۸. طراحی زیبا و مینیمال (حذف شلوغی)</div>
+            <div>۹. کمک به تشخیص و رفع خطا با زبان ساده</div>
+            <div>۱۰. راهنما و مستندات در دسترس</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- چک‌لیست تعاملی قبل از تحویل پروژه -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold">✅ چک‌لیست تعاملی UX قبل از تحویل پروژه</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">مواردی که در پروژه خود رعایت کرده‌اید تیک بزنید:</p>
+          </div>
+          <span id="checklistPercent" class="px-3.5 py-1.5 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black text-sm">۰٪ آماده تحویل</span>
+        </div>
+
+        <!-- نوار پیشرفت -->
+        <div class="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="checklistBar" class="h-full w-0 bg-gradient-to-l from-indigo-500 to-emerald-500 transition-all duration-300 rounded-full"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" id="uxChecklist">
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>سایت روی موبایل (ریسپانسیو) بدون اسکرول افقی تست شده است.</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>کنتراست متن‌ها و دکمه‌ها در حالت روشن و تاریک خوانا است.</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>تمام فرم‌ها پیام خطای فارسی، واضح و راهنما دارند.</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>دکمه‌های بارگذاری (Loading) و حالات خالی (Empty State) طراحی شده‌اند.</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>دکمه‌های مخرب (حذف) با رنگ هشدار یا قابلیت Undo محافظت شده‌اند.</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+            <input type="checkbox" onchange="updateChecklist()" class="ux-check w-5 h-5 accent-indigo-600" />
+            <span>نواحی کلیک و لینک‌ها اندازه مناسب (حداقل ۴۴ پیکسل) دارند.</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== بخش ۴: آزمونک کلاسی ==================== -->
+    <section id="quiz" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400">جمع‌بندی و ارزیابی</span>
+          <h2 class="text-2xl sm:text-3xl font-black mt-1">آزمونک کلاسی UI و UX</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="quizScoreBadge" class="px-4 py-2 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm">
+            امتیاز: ۰ از ۴
+          </span>
+          <button type="button" onclick="resetQuiz()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs sm:text-sm font-bold hover:opacity-80 transition">
+            شروع مجدد
+          </button>
+        </div>
+      </div>
+
+      <div id="quizContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== فوتر ==================== -->
+  <footer class="mt-20 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center space-y-2">
+      <p class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">
+        ساخته شده به کمک جمنای - پویا بهروش
+      </p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        جزوه تعاملی جلسه دهم طراحی وب — آموزش مفاهیم UI و UX
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== اسکریپت‌های تعاملی ==================== -->
+  <script>
+    /* -------------------- مدیریت تم روشن / تاریک -------------------- */
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+
+    function setTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      try { localStorage.setItem('ux_lab_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    // بارگذاری تم ذخیره شده یا پیش‌فرض سیستم
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('ux_lab_theme'); } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(saved ? saved === 'dark' : prefersDark);
+    })();
+
+    themeToggle.addEventListener('click', () => {
+      setTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    /* -------------------- دموی بخش ۱: UI زیبا در برابر UX واقعی -------------------- */
+    function switchUiUxDemo(mode) {
+      const flashyPanel = document.getElementById('demoFlashyPanel');
+      const goodPanel = document.getElementById('demoGoodPanel');
+      const tabFlashy = document.getElementById('tabFlashy');
+      const tabGood = document.getElementById('tabGoodUx');
+
+      if (mode === 'flashy') {
+        flashyPanel.classList.remove('hidden');
+        goodPanel.classList.add('hidden');
+        tabFlashy.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-700 text-pink-600 dark:text-pink-400 shadow-sm';
+        tabGood.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900';
+      } else {
+        flashyPanel.classList.add('hidden');
+        goodPanel.classList.remove('hidden');
+        tabGood.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm';
+        tabFlashy.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900';
+      }
+    }
+
+    function handleFlashySubmit() {
+      document.getElementById('flashyMsg').textContent = '❌ خطای نامشخص! اصلاً معلوم نبود در فیلد اول و دوم چه چیزی باید وارد می‌کردید.';
+    }
+
+    function handleGoodDemoSubmit() {
+      const name = document.getElementById('goodDemoName').value.trim();
+      const email = document.getElementById('goodDemoEmail').value.trim();
+      const msg = document.getElementById('goodDemoMsg');
+      if (!name || !email.includes('@')) {
+        msg.className = 'text-sm font-semibold text-rose-600';
+        msg.textContent = 'لطفاً نام و یک ایمیل معتبر وارد کنید.';
+        return;
+      }
+      msg.className = 'text-sm font-semibold text-emerald-600 dark:text-emerald-400';
+      msg.textContent = `✅ ${name} عزیز، عضویت شما با موفقیت انجام شد!`;
+    }
+
+    /* -------------------- فیلتر دسته‌بندی آزمایشگاه -------------------- */
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        });
+        btn.className = 'filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition';
+
+        document.querySelectorAll('.lab-card').forEach(card => {
+          if (filter === 'all' || card.dataset.category === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    /* -------------------- باز و بسته کردن تحلیل علمی کارت‌ها -------------------- */
+    function toggleExplain(btn) {
+      const box = btn.nextElementSibling;
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      btn.textContent = isHidden ? '🔽 بستن تحلیل علمی' : '💡 نمایش تحلیل و دلیل علمی';
+    }
+
+    /* -------------------- مثال ۱: دکمه‌های خطرناک -------------------- */
+    function lab1BadDelete() {
+      document.getElementById('lab1BadStatus').innerHTML = '<span class="text-rose-600 font-bold">💥 ای وای! تمام اطلاعات شما بدون هیچ هشداری پاک شد!</span>';
+    }
+    function lab1BadCancel() {
+      document.getElementById('lab1BadStatus').innerHTML = '<span class="text-slate-600">شانس آوردید! روی انصراف کلیک کردید.</span>';
+    }
+    function lab1GoodCancel() {
+      document.getElementById('lab1GoodStatus').innerHTML = '<span class="text-emerald-600 font-bold">✅ عالی! حساب کاربری شما در امان ماند.</span>';
+    }
+    function lab1GoodDelete() {
+      document.getElementById('lab1GoodStatus').innerHTML = '<span class="text-amber-600 font-bold">⚠️ درخواست حذف با آگاهی کامل کاربر ثبت شد.</span>';
+    }
+
+    /* -------------------- مثال ۲: اعتبارسنجی فرم -------------------- */
+    function lab2BadSubmit(e) {
+      e.preventDefault();
+      document.getElementById('lab2BadEmail').value = '';
+      document.getElementById('lab2BadPass').value = '';
+      document.getElementById('lab2BadMsg').textContent = 'خطای سیستم 402! ورودی نامعتبر است (همه چیز پاک شد!).';
+    }
+
+    function lab2ValidateEmail() {
+      const val = document.getElementById('lab2GoodEmail').value.trim();
+      const err = document.getElementById('lab2GoodEmailErr');
+      if (!val) { err.textContent = ''; return false; }
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+      err.className = ok ? 'text-xs mt-1 text-emerald-600' : 'text-xs mt-1 text-rose-600';
+      err.textContent = ok ? '✔ فرمت ایمیل صحیح است' : 'لطفاً یک ایمیل معتبر مثل ali@mail.com وارد کنید';
+      return ok;
+    }
+
+    function lab2ValidatePass() {
+      const val = document.getElementById('lab2GoodPass').value;
+      const bar = document.getElementById('lab2PassBar');
+      const err = document.getElementById('lab2GoodPassErr');
+      if (!val) { bar.style.width = '0%'; err.textContent = ''; return false; }
+      if (val.length < 5) {
+        bar.style.width = '30%'; bar.className = 'h-full bg-rose-500 transition-all duration-300 rounded-full';
+        err.className = 'text-xs mt-1 text-rose-600'; err.textContent = 'رمز ضعیف است (حداقل ۸ کاراکتر لازم است)';
+        return false;
+      } else if (val.length < 8) {
+        bar.style.width = '65%'; bar.className = 'h-full bg-amber-500 transition-all duration-300 rounded-full';
+        err.className = 'text-xs mt-1 text-amber-600'; err.textContent = `متوسط (${8 - val.length} کاراکتر دیگر اضافه کنید)`;
+        return false;
+      } else {
+        bar.style.width = '100%'; bar.className = 'h-full bg-emerald-500 transition-all duration-300 rounded-full';
+        err.className = 'text-xs mt-1 text-emerald-600'; err.textContent = '✔ رمز عبور قوی و مناسب است';
+        return true;
+      }
+    }
+
+    function lab2GoodSubmit(e) {
+      e.preventDefault();
+      const msg = document.getElementById('lab2GoodMsg');
+      if (lab2ValidateEmail() && lab2ValidatePass()) {
+        msg.className = 'text-xs font-bold text-emerald-600';
+        msg.textContent = '🎉 حساب کاربری شما با موفقیت ساخته شد!';
+      } else {
+        msg.className = 'text-xs font-bold text-rose-600';
+        msg.textContent = 'لطفاً خطاهای مشخص شده در بالا را اصلاح کنید (اطلاعات شما حفظ شده است).';
+      }
+    }
+
+    /* -------------------- مثال ۳: بازخورد سیستم و Rage Click -------------------- */
+    let lab3RageCount = 0;
+    let lab3BadTimer = null;
+
+    function lab3BadPay() {
+      lab3RageCount++;
+      if (!lab3BadTimer) {
+        lab3BadTimer = setTimeout(() => {
+          document.getElementById('lab3BadStatus').textContent =
+            lab3RageCount > 1
+              ? `😱 فاجعه! چون دکمه بازخورد نداشت، شما ${lab3RageCount} بار مبلغ ۲۵۰,۰۰۰ تومان را پرداخت کردید!`
+              : 'پرداخت پس از ۳ ثانیه سکوت انجام شد (کاربر در این ۳ ثانیه فکر کرد سایت هنگ کرده!).';
+          lab3RageCount = 0;
+          lab3BadTimer = null;
+        }, 3000);
+      }
+    }
+
+    function lab3GoodPay() {
+      const btn = document.getElementById('lab3GoodBtn');
+      const status = document.getElementById('lab3GoodStatus');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span><span>در حال اتصال به درگاه و پردازش...</span>';
+      status.textContent = '';
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>پرداخت و ثبت سفارش (۲۵۰,۰۰۰ تومان)</span>';
+        status.textContent = '✅ پرداخت شما با موفقیت انجام شد! شماره پیگیری: ۹۸۴۱۲';
+      }, 2200);
+    }
+
+    /* -------------------- مثال ۵: Undo و بازگردانی -------------------- */
+    const defaultItems = ['پروژه طراحی لندینگ پیج', 'تمرین جلسه نهم جاوااسکریپت', 'فایل رزومه شخصی'];
+    let lab5BadItems = [...defaultItems];
+    let lab5GoodItems = [...defaultItems];
+    let lab5LastDeleted = null;
+    let lab5Countdown = null;
+
+    function renderLab5Bad() {
+      const el = document.getElementById('lab5BadList');
+      if (!lab5BadItems.length) {
+        el.innerHTML = '<p class="text-xs text-rose-600 p-3 bg-white dark:bg-slate-900 rounded-xl">همه فایل‌ها برای همیشه نابود شدند و راه برگشتی نیست!</p>';
+        return;
+      }
+      el.innerHTML = lab5BadItems.map((item, idx) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 text-xs sm:text-sm">
+          <span>📄 ${item}</span>
+          <button type="button" onclick="lab5DeleteBad(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs hover:bg-rose-200">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function lab5DeleteBad(idx) {
+      lab5BadItems.splice(idx, 1);
+      renderLab5Bad();
+    }
+    function lab5ResetBad() { lab5BadItems = [...defaultItems]; renderLab5Bad(); }
+
+    function renderLab5Good() {
+      const el = document.getElementById('lab5GoodList');
+      if (!lab5GoodItems.length) {
+        el.innerHTML = '<p class="text-xs text-slate-500 p-3 bg-white dark:bg-slate-900 rounded-xl">لیست خالی است.</p>';
+        return;
+      }
+      el.innerHTML = lab5GoodItems.map((item, idx) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 text-xs sm:text-sm">
+          <span>📄 ${item}</span>
+          <button type="button" onclick="lab5DeleteGood(${idx})" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-rose-600 font-bold text-xs hover:bg-rose-50 dark:hover:bg-rose-950/40">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function lab5DeleteGood(idx) {
+      const removed = lab5GoodItems.splice(idx, 1)[0];
+      lab5LastDeleted = { item: removed, idx };
+      renderLab5Good();
+
+      const toast = document.getElementById('lab5UndoToast');
+      const timerEl = document.getElementById('lab5Timer');
+      document.getElementById('lab5UndoText').textContent = `«${removed}» حذف شد.`;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+
+      clearInterval(lab5Countdown);
+      let sec = 5;
+      timerEl.textContent = sec;
+      lab5Countdown = setInterval(() => {
+        sec--;
+        timerEl.textContent = sec;
+        if (sec <= 0) {
+          clearInterval(lab5Countdown);
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+          lab5LastDeleted = null;
+        }
+      }, 1000);
+    }
+
+    function lab5Undo() {
+      if (!lab5LastDeleted) return;
+      clearInterval(lab5Countdown);
+      lab5GoodItems.splice(lab5LastDeleted.idx, 0, lab5LastDeleted.item);
+      lab5LastDeleted = null;
+      const toast = document.getElementById('lab5UndoToast');
+      toast.classList.add('hidden');
+      toast.classList.remove('flex');
+      renderLab5Good();
+    }
+    function lab5ResetGood() {
+      clearInterval(lab5Countdown);
+      document.getElementById('lab5UndoToast').classList.add('hidden');
+      lab5GoodItems = [...defaultItems];
+      renderLab5Good();
+    }
+
+    renderLab5Bad();
+    renderLab5Good();
+
+    /* -------------------- مثال ۶: شبیه‌سازی کوررنگی -------------------- */
+    let cbEnabled = false;
+    function toggleColorblindSim() {
+      cbEnabled = !cbEnabled;
+      document.getElementById('lab6Wrapper').classList.toggle('colorblind-sim', cbEnabled);
+      document.getElementById('cbToggleBtn').textContent = cbEnabled ? '👁️ شبیه‌سازی کوررنگی: روشن' : '👁️ شبیه‌سازی کوررنگی: خاموش';
+    }
+
+    /* -------------------- مثال ۷: قانون هیک -------------------- */
+    function lab7Pick(btn, type) {
+      if (type === 'bad') {
+        document.getElementById('lab7BadMsg').textContent = `شما «${btn.textContent}» را زدید، اما هنوز مطمئن نیستید فرقش با بقیه چیست!`;
+      } else {
+        document.getElementById('lab7GoodMsg').textContent = `✅ انتخاب سریع و مطمئن انجام شد!`;
+      }
+    }
+
+    /* -------------------- مثال ۹: حالت خالی -------------------- */
+    function lab9AddSample() {
+      document.getElementById('lab9GoodCart').innerHTML = `
+        <div class="flex items-center justify-between gap-3 text-right">
+          <div>
+            <div class="font-bold text-sm">🎧 هدفون بی‌سیم استودیویی</div>
+            <div class="text-xs text-emerald-600 font-semibold mt-0.5">۱,۴۵۰,۰۰۰ تومان — موجود در سبد</div>
+          </div>
+          <button type="button" onclick="lab9Reset()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:opacity-80">خالی کردن سبد</button>
+        </div>
+      `;
+    }
+    function lab9Reset() {
+      document.getElementById('lab9GoodCart').innerHTML = `
+        <div class="text-4xl">🛒</div>
+        <h4 class="font-bold text-sm">سبد خرید شما هنوز خالی است!</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400">می‌توانید از محصولات پرفروش دیدن کنید یا یک محصول نمونه اضافه کنید.</p>
+        <button type="button" onclick="lab9AddSample()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+          + افزودن محصول نمونه به سبد
+        </button>
+      `;
+    }
+
+    /* -------------------- آکاردئون قوانین UX -------------------- */
+    function toggleLaw(btn) {
+      const content = btn.nextElementSibling;
+      const arrow = btn.querySelector('.law-arrow');
+      const isHidden = content.classList.contains('hidden');
+      content.classList.toggle('hidden');
+      arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    /* -------------------- چک‌لیست تعاملی -------------------- */
+    function updateChecklist() {
+      const checks = document.querySelectorAll('.ux-check');
+      const checked = document.querySelectorAll('.ux-check:checked').length;
+      const pct = Math.round((checked / checks.length) * 100);
+      document.getElementById('checklistBar').style.width = pct + '%';
+      document.getElementById('checklistPercent').textContent = `${pct}٪ آماده تحویل`;
+    }
+
+    /* -------------------- آزمونک کلاسی -------------------- */
+    const quizData = [
+      {
+        q: '۱. کدام مورد بیشتر به حوزه UX (تجربه کاربری) مربوط می‌شود تا UI؟',
+        options: ['انتخاب پالت رنگی و سایه دکمه‌ها', 'ساده کردن مراحل ثبت سفارش از ۵ مرحله به ۲ مرحله', 'انتخاب فونت وزیرمتن برای تیترها'],
+        correct: 1,
+        explain: 'کاهش مراحل و ساده‌سازی مسیر کاربر (User Flow) مستقیماً مربوط به UX است.'
+      },
+      {
+        q: '۲. اگر در صفحه پرداخت بعد از کلیک روی دکمه هیچ اسپینر یا تغییری نشان داده نشود، چه خطری پیش می‌آید؟',
+        options: ['قانون میلر نقض می‌شود', 'کاربر دچار Rage Click شده و ممکن است چند بار کلیک کند', 'کنتراست صفحه کم می‌شود'],
+        correct: 1,
+        explain: 'نبود بازخورد سیستم باعث می‌شود کاربر فکر کند دکمه کار نکرده و پیاپی کلیک کند.'
+      },
+      {
+        q: '۳. نمایش ۱۲ پلن قیمت‌گذاری شبیه به هم در یک صفحه، کدام قانون UX را نقض می‌کند؟',
+        options: ['قانون هیک (Hick\'s Law)', 'قانون فیتز (Fitts\'s Law)', 'آستانه دوهرتی'],
+        correct: 0,
+        explain: 'طبق قانون هیک، زیاد بودن گزینه‌ها زمان تصمیم‌گیری را افزایش داده و کاربر را سردرگم می‌کند.'
+      },
+      {
+        q: '۴. نوشتن جمله «نه، دوست دارم گران‌تر بخرم» روی دکمه بستن پاپ‌آپ تخفیف چه نام دارد؟',
+        options: ['Empty State', 'Affordance', 'Dark Pattern (Confirmshaming)'],
+        correct: 2,
+        explain: 'این یک الگوی تاریک به نام Confirmshaming است که با ایجاد حس بد، کاربر را تحت فشار می‌گذارد.'
+      }
+    ];
+
+    let quizAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = quizData.map((item, qIdx) => {
+        const answered = quizAnswers[qIdx] !== undefined;
+        return `
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-sm sm:text-base leading-relaxed">${item.q}</h3>
+            <div class="space-y-2">
+              ${item.options.map((opt, oIdx) => {
+                let cls = 'w-full text-right px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium transition ';
+                if (!answered) {
+                  cls += 'border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-400 cursor-pointer';
+                } else if (oIdx === item.correct) {
+                  cls += 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold';
+                } else if (quizAnswers[qIdx] === oIdx) {
+                  cls += 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold';
+                } else {
+                  cls += 'border-slate-200 dark:border-slate-800 opacity-50';
+                }
+                return `<button type="button" ${answered ? 'disabled' : ''} onclick="answerQuiz(${qIdx}, ${oIdx})" class="${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${answered ? `<p class="text-xs p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 fade-in">💡 ${item.explain}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const score = Object.keys(quizAnswers).filter(k => quizAnswers[k] === quizData[k].correct).length;
+      document.getElementById('quizScoreBadge').textContent = `امتیاز: ${score} از ${quizData.length}`;
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      quizAnswers = {};
+      renderQuiz();
+    }
+
+    renderQuiz();
+  </script>
+</body>
+</html>
