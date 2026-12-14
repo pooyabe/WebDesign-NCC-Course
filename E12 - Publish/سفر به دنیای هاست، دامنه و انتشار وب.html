@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سفر به دنیای هاست، دامنه و انتشار وب</title>
+
+    <!-- فونت فارسی وزیرمتن از Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+                    },
+                    colors: {
+                        cosmic: {
+                            950: '#040714',
+                            900: '#0a0f2c',
+                            800: '#131b42',
+                            purple: '#8b5cf6',
+                            cyan: '#06b6d4',
+                            gold: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنظیمات پایه و فونت */
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-color: #040714;
+            color: #f8fafc;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            user-select: none;
+        }
+
+        /* بوم تمام‌صفحه Three.js */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: auto;
+        }
+
+        /* افکت شیشه‌ای فضایی (Glassmorphism) */
+        .glass-panel {
+            background: rgba(10, 15, 40, 0.68);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(139, 92, 246, 0.28);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-card-light {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* گرادیانت‌های نئونی متن */
+        .text-gradient-cosmic {
+            background: linear-gradient(135deg, #38bdf8 0%, #c084fc 50%, #fbbf24 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* دکمه‌های نئونی جادویی */
+        .btn-neon {
+            background: linear-gradient(135deg, #06b6d4 0%, #7c3aed 100%);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-neon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        }
+        .btn-neon:active {
+            transform: translateY(0);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            transition: all 0.3s ease;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 28px rgba(245, 158, 11, 0.65);
+        }
+
+        /* انیمیشن ورود فصل‌ها */
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .chapter-enter {
+            animation: fadeInSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* اسکرول‌بار سفارشی */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(4, 7, 20, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.5);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.8);
+        }
+
+        /* پالس نئونی برای گره‌های فعال */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(6, 182, 212, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(6, 182, 212, 0.85); }
+        }
+        .active-step-glow {
+            animation: pulseGlow 1.5s infinite;
+            border-color: #22d3ee !important;
+            background: rgba(6, 182, 212, 0.18) !important;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col justify-between min-h-screen">
+
+    <!-- پس‌زمینه سه‌بعدی Three.js -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- نوار ناوبری بالا -->
+    <header class="relative z-20 w-full px-3 sm:px-6 pt-3 sm:pt-4">
+        <nav class="max-w-6xl mx-auto glass-panel rounded-2xl px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+            <!-- لوگو و عنوان کوتاه -->
+            <button onclick="goToChapter(0)" class="flex items-center gap-2.5 text-right focus:outline-none group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-purple-500 to-amber-400 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                    </svg>
+                </div>
+                <div class="hidden sm:block">
+                    <div class="text-sm font-extrabold text-white leading-tight">کهکشان وب</div>
+                    <div class="text-[11px] text-cyan-300/80">آموزش تعاملی سه‌بعدی</div>
+                </div>
+            </button>
+
+            <!-- دکمه‌های فصل‌ها -->
+            <div id="nav-pills" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-1 max-w-full">
+                <!-- توسط جاوااسکریپت پر می‌شود -->
+            </div>
+
+            <!-- نشانگر پیشرفت -->
+            <div class="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span id="chapter-counter">۱ از ۶</span>
+            </div>
+        </nav>
+    </header>
+
+    <!-- کانتینر اصلی محتوای تعاملی -->
+    <main class="relative z-10 flex-1 flex items-center justify-center lg:justify-start px-3 sm:px-6 lg:px-12 py-4 sm:py-6 pointer-events-none">
+        <div id="chapter-container" class="w-full max-w-2xl pointer-events-auto">
+            <!-- محتوای هر فصل به‌صورت پویا اینجا رندر می‌شود -->
+        </div>
+    </main>
+
+    <!-- نوار کنترل پایین (قبلی / بعدی و راهنمای تعامل) -->
+    <footer class="relative z-20 w-full px-3 sm:px-6 pb-3 sm:pb-5">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- دکمه قبلی -->
+            <button id="btn-prev" onclick="prevChapter()" class="glass-panel hover:bg-white/10 text-slate-200 px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all disabled:opacity-35 disabled:cursor-not-allowed">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+                <span>فصل قبلی</span>
+            </button>
+
+            <!-- راهنمای کوتاه -->
+            <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2 rounded-full">
+                <span>✨ موس را حرکت دهید تا زاویه دید سه‌بعدی تغییر کند</span>
+                <span class="text-slate-600">|</span>
+                <span>کلیدهای جهت‌نما ◀ ▶</span>
+            </div>
+
+            <!-- دکمه بعدی -->
+            <button id="btn-next" onclick="nextChapter()" class="btn-neon text-white px-5 sm:px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all">
+                <span id="btn-next-label">فصل بعدی</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // =====================================================================
+        // ۱. تعریف داده‌ها و وضعیت اپلیکیشن
+        // =====================================================================
+        const CHAPTERS = [
+            { id: 0, short: 'شروع', title: 'ورود به کهکشان وب' },
+            { id: 1, short: 'هاست', title: 'فصل ۱: هاست چیست؟' },
+            { id: 2, short: 'دامنه', title: 'فصل ۲: دامنه چیست؟' },
+            { id: 3, short: 'اتصال DNS', title: 'فصل ۳: جادوی اتصال DNS' },
+            { id: 4, short: 'هاست و سرور', title: 'فصل ۴: فرق هاست و سرور' },
+            { id: 5, short: 'آپلود cPanel', title: 'فصل ۵: آپلود در سی‌پنل' }
+        ];
+
+        const appState = {
+            currentChapter: 0,
+            // وضعیت فصل ۱ (هاست)
+            hostMode: 'pro', // 'pro' | 'pc'
+            // وضعیت فصل ۲ (دامنه)
+            domainPart: 'name', // 'sub' | 'name' | 'tld'
+            showIpCompare: false,
+            // وضعیت فصل ۳ (DNS)
+            dnsSimRunning: false,
+            dnsStep: 0, // 0: idle, 1: query DNS, 2: get IP, 3: request Host, 4: receive files
+            // وضعیت فصل ۴ (سرور در برابر هاست)
+            serverView: 'server', // 'server' | 'host'
+            // وضعیت فصل ۵ (شبیه‌ساز cPanel)
+            cpanelStep: 1, // 1..6
+            uploadProgress: 0
+        };
+
+        // =====================================================================
+        // ۲. موتور سه‌بعدی Three.js
+        // =====================================================================
+        let scene, camera, renderer, clock;
+        let starField, ambientLight, pointLight1, pointLight2;
+        let mouseX = 0, mouseY = 0;
+        let targetCamPos = new THREE.Vector3(0, 0.5, 9);
+        let targetLookAt = new THREE.Vector3(0, 0, 0);
+        let currentLookAt = new THREE.Vector3(0, 0, 0);
+
+        // گروه‌های سه‌بعدی هر فصل
+        const sceneGroups = {};
+        // ارجاع به اشیای تعاملی
+        let introGlobe, introRings = [];
+        let hostCube, hostInner, hostFiles = [], hostLight;
+        let domainRings = [], domainCore;
+        let dnsNodes = {}, dnsPacket, dnsPacketProgress = 0, dnsPacketPhase = 0;
+        let serverUnits = [], serverTowerGroup;
+        let uploadBeams = [], celebrationParticles, celebrationActive = false;
+
+        function initThree() {
+            const canvas = document.getElementById('bg-canvas');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x040714, 0.032);
+
+            camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0.5, 9);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            clock = new THREE.Clock();
+
+            // نورپردازی پایه
+            ambientLight = new THREE.AmbientLight(0x6366f1, 0.7);
+            scene.add(ambientLight);
+
+            pointLight1 = new THREE.PointLight(0x06b6d4, 2.5, 30);
+            pointLight1.position.set(6, 5, 6);
+            scene.add(pointLight1);
+
+            pointLight2 = new THREE.PointLight(0xa855f7, 2.2, 30);
+            pointLight2.position.set(-6, -4, 5);
+            scene.add(pointLight2);
+
+            // ایجاد پس‌زمینه ستاره‌ای و ذرات نوری
+            createStarfield();
+
+            // ساخت صحنه‌های ۶ فصل
+            createIntroScene();
+            createHostScene();
+            createDomainScene();
+            createDnsScene();
+            createServerScene();
+            createUploadScene();
+
+            // نمایش فصل اول
+            update3DSceneForChapter(0);
+
+            // رویدادهای موس و تغییر سایز
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('touchmove', onTouchMove, { passive: true });
+        }
+
+        function createStarfield() {
+            const starCount = 1200;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+
+            const palette = [
+                new THREE.Color(0x38bdf8),
+                new THREE.Color(0xc084fc),
+                new THREE.Color(0xfbbf24),
+                new THREE.Color(0xffffff)
+            ];
+
+            for (let i = 0; i < starCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 55;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 40;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 45 - 5;
+
+                const col = palette[Math.floor(Math.random() * palette.length)];
+                colors[i * 3] = col.r;
+                colors[i * 3 + 1] = col.g;
+                colors[i * 3 + 2] = col.b;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.12,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            starField = new THREE.Points(geo, mat);
+            scene.add(starField);
+        }
+
+        // --- صحنه ۰: کره دیجیتال درخشان ---
+        function createIntroScene() {
+            const group = new THREE.Group();
+
+            // کره مرکزی شبکه
+            const sphereGeo = new THREE.IcosahedronGeometry(2.1, 2);
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.45
+            });
+            introGlobe = new THREE.Mesh(sphereGeo, wireMat);
+            group.add(introGlobe);
+
+            // هسته داخلی درخشان
+            const coreGeo = new THREE.SphereGeometry(1.5, 32, 32);
+            const coreMat = new THREE.MeshPhongMaterial({
+                color: 0x3b0764,
+                emissive: 0x6d28d9,
+                emissiveIntensity: 0.6,
+                shininess: 80,
+                transparent: true,
+                opacity: 0.85
+            });
+            group.add(new THREE.Mesh(coreGeo, coreMat));
+
+            // مدارهای نوری
+            const ringColors = [0x06b6d4, 0xa855f7, 0xf59e0b];
+            for (let i = 0; i < 3; i++) {
+                const ringGeo = new THREE.TorusGeometry(2.8 + i * 0.55, 0.025, 16, 100);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: ringColors[i],
+                    transparent: true,
+                    opacity: 0.75
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 3 + i * 0.6;
+                ring.rotation.y = i * 0.8;
+                group.add(ring);
+                introRings.push(ring);
+            }
+
+            sceneGroups[0] = group;
+            scene.add(group);
+        }
+
+        // --- صحنه ۱: مکعب کریستالی هاست + فایل‌های در حال چرخش ---
+        function createHostScene() {
+            const group = new THREE.Group();
+
+            // مکعب بیرونی کریستالی
+            const boxGeo = new THREE.BoxGeometry(2.3, 2.3, 2.3);
+            const edges = new THREE.EdgesGeometry(boxGeo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 });
+            const wireCube = new THREE.LineSegments(edges, edgeMat);
+
+            const boxMat = new THREE.MeshPhongMaterial({
+                color: 0x0e7490,
+                emissive: 0x06b6d4,
+                emissiveIntensity: 0.35,
+                transparent: true,
+                opacity: 0.35,
+                shininess: 100
+            });
+            hostCube = new THREE.Mesh(boxGeo, boxMat);
+            hostCube.add(wireCube);
+            group.add(hostCube);
+
+            // هسته انرژی درون مکعب
+            const innerGeo = new THREE.OctahedronGeometry(0.85, 0);
+            const innerMat = new THREE.MeshPhongMaterial({
+                color: 0xf59e0b,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.7
+            });
+            hostInner = new THREE.Mesh(innerGeo, innerMat);
+            group.add(hostInner);
+
+            // ۴ فایل سه‌بعدی در حال چرخش (HTML, CSS, JS, IMG)
+            const fileColors = [0xf97316, 0x38bdf8, 0xfacc15, 0xc084fc];
+            for (let i = 0; i < 4; i++) {
+                const fileGeo = new THREE.BoxGeometry(0.55, 0.72, 0.08);
+                const fileMat = new THREE.MeshPhongMaterial({
+                    color: fileColors[i],
+                    emissive: fileColors[i],
+                    emissiveIntensity: 0.4
+                });
+                const fileMesh = new THREE.Mesh(fileGeo, fileMat);
+                fileMesh.userData = { angle: (i * Math.PI) / 2, radius: 2.9, yOffset: (i % 2 === 0 ? 0.5 : -0.5) };
+                group.add(fileMesh);
+                hostFiles.push(fileMesh);
+            }
+
+            sceneGroups[1] = group;
+            scene.add(group);
+        }
+
+        // --- صحنه ۲: حلقه‌های هولوگرافیک دامنه ---
+        function createDomainScene() {
+            const group = new THREE.Group();
+
+            const colors = [0x38bdf8, 0xa855f7, 0xf59e0b, 0x2dd4bf];
+            for (let i = 0; i < 4; i++) {
+                const geo = new THREE.TorusGeometry(1.3 + i * 0.55, 0.055, 16, 90);
+                const mat = new THREE.MeshPhongMaterial({
+                    color: colors[i],
+                    emissive: colors[i],
+                    emissiveIntensity: 0.55,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                const ring = new THREE.Mesh(geo, mat);
+                ring.rotation.x = i * 0.4;
+                ring.rotation.y = i * 0.5;
+                group.add(ring);
+                domainRings.push(ring);
+            }
+
+            // پورتال مرکزی
+            const coreGeo = new THREE.DodecahedronGeometry(0.85, 0);
+            const coreMat = new THREE.MeshPhongMaterial({
+                color: 0xc084fc,
+                emissive: 0x7c3aed,
+                emissiveIntensity: 0.8,
+                wireframe: false
+            });
+            domainCore = new THREE.Mesh(coreGeo, coreMat);
+            group.add(domainCore);
+
+            sceneGroups[2] = group;
+            scene.add(group);
+        }
+
+        // --- صحنه ۳: شبکه DNS با ۳ گره و پکت نوری ---
+        function createDnsScene() {
+            const group = new THREE.Group();
+
+            // موقعیت ۳ گره
+            const posUser = new THREE.Vector3(-2.6, -1.2, 0);
+            const posDns = new THREE.Vector3(0, 2.0, 0);
+            const posHost = new THREE.Vector3(2.6, -1.2, 0);
+
+            // گره کاربر (مرورگر)
+            const userMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.65, 24, 24),
+                new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 })
+            );
+            userMesh.position.copy(posUser);
+            group.add(userMesh);
+
+            // گره کریستال DNS
+            const dnsMesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.85, 0),
+                new THREE.MeshPhongMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7 })
+            );
+            dnsMesh.position.copy(posDns);
+            group.add(dnsMesh);
+
+            // گره برج هاست
+            const hostMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 1.5, 1.1),
+                new THREE.MeshPhongMaterial({ color: 0xa855f7, emissive: 0x7c3aed, emissiveIntensity: 0.6 })
+            );
+            hostMesh.position.copy(posHost);
+            group.add(hostMesh);
+
+            dnsNodes = { user: posUser, dns: posDns, host: posHost, userMesh, dnsMesh, hostMesh };
+
+            // خطوط انرژی بین گره‌ها
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+            const line1Geo = new THREE.BufferGeometry().setFromPoints([posUser, posDns]);
+            const line2Geo = new THREE.BufferGeometry().setFromPoints([posUser, posHost]);
+            const line3Geo = new THREE.BufferGeometry().setFromPoints([posDns, posHost]);
+            group.add(new THREE.Line(line1Geo, lineMat));
+            group.add(new THREE.Line(line2Geo, lineMat));
+            group.add(new THREE.Line(line3Geo, new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.2 })));
+
+            // گوی نوری (پکت اطلاعاتی)
+            dnsPacket = new THREE.Mesh(
+                new THREE.SphereGeometry(0.28, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+            );
+            dnsPacket.visible = false;
+            group.add(dnsPacket);
+
+            sceneGroups[3] = group;
+            scene.add(group);
+        }
+
+        // --- صحنه ۴: برج سرور با واحدهای هاست ---
+        function createServerScene() {
+            const group = new THREE.Group();
+            serverTowerGroup = new THREE.Group();
+
+            // ۵ طبقه × ۲ واحد = ۱۰ واحد آپارتمان
+            const floors = 5;
+            for (let f = 0; f < floors; f++) {
+                for (let u = 0; u < 2; u++) {
+                    const unitGeo = new THREE.BoxGeometry(1.15, 0.62, 1.35);
+                    const unitMat = new THREE.MeshPhongMaterial({
+                        color: 0x1e293b,
+                        emissive: 0x06b6d4,
+                        emissiveIntensity: 0.45,
+                        transparent: true,
+                        opacity: 0.9
+                    });
+                    const unit = new THREE.Mesh(unitGeo, unitMat);
+                    const x = (u === 0 ? -0.68 : 0.68);
+                    const y = (f - 2) * 0.78;
+                    unit.position.set(x, y, 0);
+                    unit.userData = { basePos: new THREE.Vector3(x, y, 0), isTarget: (f === 2 && u === 1) };
+
+                    // حاشیه نئونی
+                    const edges = new THREE.EdgesGeometry(unitGeo);
+                    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 }));
+                    unit.add(line);
+
+                    serverTowerGroup.add(unit);
+                    serverUnits.push(unit);
+                }
+            }
+
+            group.add(serverTowerGroup);
+            sceneGroups[4] = group;
+            scene.add(group);
+        }
+
+        // --- صحنه ۵: پرتوهای آپلود به ابر/سرور + ذرات جشن ---
+        function createUploadScene() {
+            const group = new THREE.Group();
+
+            // ابر / سرور مقصد در بالا
+            const cloudGeo = new THREE.TorusKnotGeometry(1.0, 0.28, 80, 16);
+            const cloudMat = new THREE.MeshPhongMaterial({
+                color: 0x06b6d4,
+                emissive: 0x7c3aed,
+                emissiveIntensity: 0.55,
+                wireframe: true
+            });
+            const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+            cloudMesh.position.set(0, 1.6, 0);
+            group.add(cloudMesh);
+            group.userData.cloud = cloudMesh;
+
+            // پرتوهای نور آپلود که به سمت بالا حرکت می‌کنند
+            for (let i = 0; i < 18; i++) {
+                const beamGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8);
+                const beamMat = new THREE.MeshBasicMaterial({
+                    color: i % 2 === 0 ? 0x22d3ee : 0xfbbf24,
+                    transparent: true,
+                    opacity: 0.75
+                });
+                const beam = new THREE.Mesh(beamGeo, beamMat);
+                beam.position.set((Math.random() - 0.5) * 3.5, (Math.random() - 0.5) * 5 - 1, (Math.random() - 0.5) * 2.5);
+                beam.userData = { speed: 1.5 + Math.random() * 2.5 };
+                group.add(beam);
+                uploadBeams.push(beam);
+            }
+
+            // سیستم ذرات جشن (برای گام ۶ سی‌پنل)
+            const pCount = 160;
+            const pGeo = new THREE.BufferGeometry();
+            const pPos = new Float32Array(pCount * 3);
+            const pVel = [];
+            for (let i = 0; i < pCount; i++) {
+                pPos[i * 3] = 0;
+                pPos[i * 3 + 1] = 0;
+                pPos[i * 3 + 2] = 0;
+                pVel.push(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.25,
+                    (Math.random() - 0.2) * 0.28,
+                    (Math.random() - 0.5) * 0.25
+                ));
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.18, transparent: true, opacity: 0.95 });
+            celebrationParticles = new THREE.Points(pGeo, pMat);
+            celebrationParticles.visible = false;
+            celebrationParticles.userData = { velocities: pVel };
+            group.add(celebrationParticles);
+
+            sceneGroups[5] = group;
+            scene.add(group);
+        }
+
+        function triggerCelebration3D() {
+            if (!celebrationParticles) return;
+            const pos = celebrationParticles.geometry.attributes.position.array;
+            for (let i = 0; i < pos.length; i++) pos[i] = 0;
+            celebrationParticles.geometry.attributes.position.needsUpdate = true;
+            celebrationParticles.visible = true;
+            celebrationActive = true;
+            setTimeout(() => {
+                celebrationActive = false;
+                celebrationParticles.visible = false;
+            }, 4000);
+        }
+
+        // جابه‌جایی نرم صحنه سه‌بعدی متناسب با فصل
+        function update3DSceneForChapter(chapterIdx) {
+            const isDesktop = window.innerWidth >= 1024;
+            // در دسکتاپ، چون کارت متنی سمت راست (در RTL) قرار دارد، اشیای سه‌بعدی را کمی به چپ می‌آوریم تا کاملاً دیده شوند
+            const offsetX = isDesktop ? -2.6 : 0;
+
+            Object.keys(sceneGroups).forEach(key => {
+                const idx = Number(key);
+                const grp = sceneGroups[idx];
+                grp.visible = (idx === chapterIdx);
+                grp.position.set(offsetX, isDesktop ? 0 : 1.2, 0);
+            });
+
+            // تنظیم زاویه دوربین و رنگ نور برای هر فصل
+            const camConfigs = [
+                { pos: [0, 0.4, 8.8], c1: 0x06b6d4, c2: 0xa855f7 },
+                { pos: [0.5, 0.8, 8.5], c1: 0x22d3ee, c2: 0xf59e0b },
+                { pos: [-0.4, 0.2, 8.6], c1: 0xc084fc, c2: 0x38bdf8 },
+                { pos: [0, 0.6, 9.2], c1: 0xf59e0b, c2: 0x06b6d4 },
+                { pos: [0.8, 0.5, 8.8], c1: 0x38bdf8, c2: 0x8b5cf6 },
+                { pos: [0, 0.4, 8.5], c1: 0x10b981, c2: 0xfbbf24 }
+            ];
+            const cfg = camConfigs[chapterIdx] || camConfigs[0];
+            targetCamPos.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+            pointLight1.color.setHex(cfg.c1);
+            pointLight2.color.setHex(cfg.c2);
+        }
+
+        function onMouseMove(e) {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        }
+
+        function onTouchMove(e) {
+            if (e.touches.length > 0) {
+                mouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.5;
+                mouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.5;
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            update3DSceneForChapter(appState.currentChapter);
+        }
+
+        // حلقه اصلی انیمیشن Three.js
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // چرخش آرام ستاره‌ها
+            if (starField) {
+                starField.rotation.y = elapsed * 0.025;
+                starField.rotation.x = elapsed * 0.01;
+            }
+
+            // پارالاکس نرم دوربین با حرکت موس
+            const desiredX = targetCamPos.x + mouseX * 1.1;
+            const desiredY = targetCamPos.y - mouseY * 0.7;
+            camera.position.x += (desiredX - camera.position.x) * 0.05;
+            camera.position.y += (desiredY - camera.position.y) * 0.05;
+            camera.position.z += (targetCamPos.z - camera.position.z) * 0.05;
+            camera.lookAt(currentLookAt);
+
+            const ch = appState.currentChapter;
+
+            // انیمیشن فصل ۰
+            if (ch === 0 && introGlobe) {
+                introGlobe.rotation.y += delta * 0.25;
+                introGlobe.rotation.x += delta * 0.1;
+                introRings.forEach((r, i) => {
+                    r.rotation.z += delta * (0.3 + i * 0.15);
+                    r.rotation.x += delta * 0.12;
+                });
+            }
+
+            // انیمیشن فصل ۱ (هاست در برابر کامپیوتر شخصی)
+            if (ch === 1 && hostCube) {
+                const isPro = appState.hostMode === 'pro';
+                const speed = isPro ? 1.0 : 0.12;
+                hostCube.rotation.y += delta * 0.45 * speed;
+                hostCube.rotation.x = Math.sin(elapsed * 0.8) * 0.15;
+                hostInner.rotation.y -= delta * 1.2 * speed;
+
+                // تغییر رنگ و نور بر اساس وضعیت
+                hostCube.material.emissive.setHex(isPro ? 0x06b6d4 : 0xef4444);
+                hostCube.material.emissiveIntensity = isPro ? 0.45 : 0.1;
+                hostInner.material.emissive.setHex(isPro ? 0xf59e0b : 0x475569);
+                hostInner.material.emissiveIntensity = isPro ? 0.85 : 0.1;
+
+                hostFiles.forEach((f, idx) => {
+                    f.userData.angle += delta * (isPro ? 0.9 : 0.08);
+                    const a = f.userData.angle;
+                    const r = f.userData.radius;
+                    f.position.set(Math.cos(a) * r, f.userData.yOffset + Math.sin(elapsed * 2 + idx) * 0.2, Math.sin(a) * r);
+                    f.rotation.y = -a;
+                    f.material.opacity = isPro ? 1 : 0.3;
+                });
+            }
+
+            // انیمیشن فصل ۲ (دامنه)
+            if (ch === 2 && domainCore) {
+                domainCore.rotation.y += delta * 0.6;
+                domainCore.rotation.x += delta * 0.35;
+                domainRings.forEach((r, i) => {
+                    r.rotation.z += delta * (0.35 + i * 0.12) * (i % 2 === 0 ? 1 : -1);
+                    r.rotation.y += delta * 0.2;
+                });
+            }
+
+            // انیمیشن فصل ۳ (شبیه‌سازی DNS)
+            if (ch === 3 && dnsNodes.dnsMesh) {
+                dnsNodes.dnsMesh.rotation.y += delta * 0.8;
+                dnsNodes.hostMesh.rotation.y -= delta * 0.35;
+                dnsNodes.userMesh.rotation.y += delta * 0.4;
+
+                if (appState.dnsSimRunning && dnsPacket.visible) {
+                    dnsPacketProgress += delta * 0.95;
+                    if (dnsPacketProgress >= 1) {
+                        dnsPacketProgress = 0;
+                        dnsPacketPhase++;
+                        if (dnsPacketPhase > 4) {
+                            appState.dnsSimRunning = false;
+                            dnsPacket.visible = false;
+                        } else {
+                            appState.dnsStep = dnsPacketPhase;
+                            updateDnsStepUI();
+                        }
+                    }
+
+                    if (appState.dnsSimRunning) {
+                        const t = dnsPacketProgress;
+                        if (dnsPacketPhase === 1) {
+                            // کاربر به DNS
+                            dnsPacket.position.lerpVectors(dnsNodes.user, dnsNodes.dns, t);
+                            dnsPacket.material.color.setHex(0x38bdf8);
+                        } else if (dnsPacketPhase === 2) {
+                            // DNS به کاربر (برگرداندن IP)
+                            dnsPacket.position.lerpVectors(dnsNodes.dns, dnsNodes.user, t);
+                            dnsPacket.material.color.setHex(0xf59e0b);
+                        } else if (dnsPacketPhase === 3) {
+                            // کاربر به هاست
+                            dnsPacket.position.lerpVectors(dnsNodes.user, dnsNodes.host, t);
+                            dnsPacket.material.color.setHex(0xc084fc);
+                        } else if (dnsPacketPhase === 4) {
+                            // هاست به کاربر (ارسال فایل‌های سایت)
+                            dnsPacket.position.lerpVectors(dnsNodes.host, dnsNodes.user, t);
+                            dnsPacket.material.color.setHex(0x10b981);
+                        }
+                    }
+                }
+            }
+
+            // انیمیشن فصل ۴ (برج سرور در برابر واحد هاست)
+            if (ch === 4 && serverTowerGroup) {
+                serverTowerGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.45;
+                const isHostView = appState.serverView === 'host';
+                serverUnits.forEach(u => {
+                    const targetZ = (isHostView && u.userData.isTarget) ? 1.2 : 0;
+                    u.position.z += (targetZ - u.position.z) * 0.08;
+
+                    if (isHostView) {
+                        if (u.userData.isTarget) {
+                            u.material.emissive.setHex(0xf59e0b);
+                            u.material.emissiveIntensity = 0.85;
+                            u.material.opacity = 1;
+                        } else {
+                            u.material.emissive.setHex(0x1e293b);
+                            u.material.emissiveIntensity = 0.1;
+                            u.material.opacity = 0.25;
+                        }
+                    } else {
+                        u.material.emissive.setHex(0x06b6d4);
+                        u.material.emissiveIntensity = 0.5;
+                        u.material.opacity = 0.9;
+                    }
+                });
+            }
+
+            // انیمیشن فصل ۵ (آپلود به ابر و ذرات جشن)
+            if (ch === 5) {
+                const cloud = sceneGroups[5].userData.cloud;
+                if (cloud) {
+                    cloud.rotation.y += delta * 0.4;
+                    cloud.rotation.x += delta * 0.2;
+                }
+                uploadBeams.forEach(b => {
+                    b.position.y += delta * b.userData.speed;
+                    if (b.position.y > 2.2) {
+                        b.position.y = -3.2;
+                    }
+                });
+
+                if (celebrationActive && celebrationParticles) {
+                    const pos = celebrationParticles.geometry.attributes.position.array;
+                    const vels = celebrationParticles.userData.velocities;
+                    for (let i = 0; i < vels.length; i++) {
+                        pos[i * 3] += vels[i].x;
+                        pos[i * 3 + 1] += vels[i].y;
+                        pos[i * 3 + 2] += vels[i].z;
+                    }
+                    celebrationParticles.geometry.attributes.position.needsUpdate = true;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // =====================================================================
+        // ۳. ناوبری و رندر رابط کاربری فصل‌ها
+        // =====================================================================
+        function renderNavPills() {
+            const container = document.getElementById('nav-pills');
+            container.innerHTML = CHAPTERS.map(ch => {
+                const active = ch.id === appState.currentChapter;
+                return `
+                    <button onclick="goToChapter(${ch.id})"
+                        class="px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-all ${
+                            active
+                                ? 'bg-gradient-to-r from-cyan-500/30 to-purple-500/30 text-cyan-200 border border-cyan-400/50 shadow-md'
+                                : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                        }">
+                        ${ch.short}
+                    </button>
+                `;
+            }).join('');
+
+            const counter = document.getElementById('chapter-counter');
+            if (counter) {
+                const faNums = ['۱', '۲', '۳', '۴', '۵', '۶'];
+                counter.textContent = `${faNums[appState.currentChapter]} از ۶`;
+            }
+
+            // وضعیت دکمه‌های قبلی و بعدی
+            const prevBtn = document.getElementById('btn-prev');
+            const nextBtn = document.getElementById('btn-next');
+            const nextLabel = document.getElementById('btn-next-label');
+
+            prevBtn.disabled = appState.currentChapter === 0;
+            if (appState.currentChapter === CHAPTERS.length - 1) {
+                nextLabel.textContent = 'بازگشت به شروع';
+            } else if (appState.currentChapter === 0) {
+                nextLabel.textContent = 'شروع سفر';
+            } else {
+                nextLabel.textContent = 'فصل بعدی';
+            }
+        }
+
+        function goToChapter(index) {
+            if (index < 0 || index >= CHAPTERS.length) return;
+            appState.currentChapter = index;
+            appState.dnsSimRunning = false;
+            if (dnsPacket) dnsPacket.visible = false;
+
+            renderNavPills();
+            renderChapterContent();
+            update3DSceneForChapter(index);
+        }
+
+        function nextChapter() {
+            if (appState.currentChapter < CHAPTERS.length - 1) {
+                goToChapter(appState.currentChapter + 1);
+            } else {
+                goToChapter(0);
+            }
+        }
+
+        function prevChapter() {
+            if (appState.currentChapter > 0) {
+                goToChapter(appState.currentChapter - 1);
+            }
+        }
+
+        // پشتیبانی از کلیدهای جهت‌نما کیبورد
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') nextChapter();
+            if (e.key === 'ArrowRight') prevChapter();
+        });
+
+        // رندر محتوای هر فصل
+        function renderChapterContent() {
+            const container = document.getElementById('chapter-container');
+            let html = '';
+
+            if (appState.currentChapter === 0) {
+                html = renderChapter0();
+            } else if (appState.currentChapter === 1) {
+                html = renderChapter1();
+            } else if (appState.currentChapter === 2) {
+                html = renderChapter2();
+            } else if (appState.currentChapter === 3) {
+                html = renderChapter3();
+            } else if (appState.currentChapter === 4) {
+                html = renderChapter4();
+            } else if (appState.currentChapter === 5) {
+                html = renderChapter5();
+            }
+
+            container.innerHTML = `<div class="chapter-enter">${html}</div>`;
+        }
+
+        // --- فصل ۰: معرفی و شروع ---
+        function renderChapter0() {
+            return `
+                <div class="glass-panel rounded-3xl p-6 sm:p-9 text-right space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold">
+                        <span>🚀</span>
+                        <span>تجربه تعاملی و سه‌بعدی آموزش وب</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-black leading-tight text-gradient-cosmic">
+                        سفر به دنیای هاست، دامنه و انتشار وب
+                    </h1>
+
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        تا به حال فکر کرده‌اید وقتی یک آدرس سایت را در مرورگر تایپ می‌کنید، دقیقاً چه اتفاقی در پشت‌پرده اینترنت می‌افتد؟ در این سفر فضایی و تعاملی، به‌سادگی و با شبیه‌سازی‌های زنده یاد می‌گیرید <strong>هاست</strong>، <strong>دامنه</strong>، <strong>DNS</strong> و <strong>سرور</strong> چه هستند و چطور سایت فرانت‌اند خود را روی <strong>سی‌پنل (cPanel)</strong> منتشر کنید.
+                    </p>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                        <div class="glass-card-light rounded-2xl p-3 text-center">
+                            <div class="text-xl mb-1">🏠</div>
+                            <div class="text-xs font-bold text-white">هاست و سرور</div>
+                        </div>
+                        <div class="glass-card-light rounded-2xl p-3 text-center">
+                            <div class="text-xl mb-1">🌐</div>
+                            <div class="text-xs font-bold text-white">دامنه و DNS</div>
+                        </div>
+                        <div class="glass-card-light rounded-2xl p-3 text-center col-span-2 sm:col-span-1">
+                            <div class="text-xl mb-1">☁️</div>
+                            <div class="text-xs font-bold text-white">شبیه‌ساز cPanel</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button onclick="goToChapter(1)" class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-2xl text-white font-extrabold text-base flex items-center justify-center gap-3">
+                            <span>شروع سفر فضایی</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l-5 5 5 5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- فصل ۱: هاست چیست؟ ---
+        function renderChapter1() {
+            const isPro = appState.hostMode === 'pro';
+            return `
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 space-y-5">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold">فصل اول</span>
+                        <span class="text-xs px-3 py-1 rounded-full font-bold ${isPro ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'}">
+                            ${isPro ? '● آنلاین ۲۴/۷ (آپتایم ۹۹.۹٪)' : '● آفلاین (با خاموش شدن سیستم)'}
+                        </span>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">هاست (Host) چیست و چه کاری می‌کند؟</h2>
+
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        هاست مثل <strong>«خانه یا زمینِ ۲۴ ساعته وب‌سایت شما در اینترنت»</strong> است. تمام فایل‌های سایت شما — مثل کدهای <span class="text-orange-300 font-semibold">HTML</span>، استایل‌های <span class="text-cyan-300 font-semibold">CSS</span>، اسکریپت‌های <span class="text-amber-300 font-semibold">JS</span> و تصاویر — داخل این فضا ذخیره می‌شوند تا هر کسی در هر ساعت از شبانه‌روز بتواند سایتتان را ببیند.
+                    </p>
+
+                    <!-- بخش تعاملی مقایسه کامپیوتر شخصی و هاست -->
+                    <div class="glass-card-light rounded-2xl p-4 space-y-3">
+                        <div class="text-xs font-bold text-cyan-300">⚡ آزمایش تعاملی (به مکعب سه‌بعدی دقت کنید):</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button onclick="setHostMode('pc')" class="p-3 rounded-xl text-right transition-all border ${!isPro ? 'bg-rose-500/20 border-rose-400 text-white shadow-lg' : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'}">
+                                <div class="font-bold text-sm mb-1">💻 کامپیوتر شخصی</div>
+                                <div class="text-xs opacity-80">به محض خاموش شدن یا قطع اینترنت، سایت از دسترس خارج می‌شود!</div>
+                            </button>
+                            <button onclick="setHostMode('pro')" class="p-3 rounded-xl text-right transition-all border ${isPro ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-lg' : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'}">
+                                <div class="font-bold text-sm mb-1">✨ هاست حرفه‌ای (۲۴/۷)</div>
+                                <div class="text-xs opacity-80">همیشه روشن، پرسرعت، ایمن و متصل به اینترنت پرقدرت دیتاسنتر.</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setHostMode(mode) {
+            appState.hostMode = mode;
+            renderChapterContent();
+        }
+
+        // --- فصل ۲: دامنه چیست؟ ---
+        function renderChapter2() {
+            const partInfo = {
+                sub: {
+                    title: 'ساب‌دامین (Subdomain) — www',
+                    desc: 'پیشوندی است که قبل از نام اصلی دامنه می‌آید. معمولاً www به معنای شبکه جهانی وب است، اما می‌توانید زیربخش‌هایی مثل blog.mysite.ir یا shop.mysite.ir هم بسازید.',
+                    color: 'text-cyan-300 border-cyan-400/50 bg-cyan-500/15'
+                },
+                name: {
+                    title: 'نام اصلی دامنه (Domain Name) — mysite',
+                    desc: 'هویت و برند اختصاصی شما در اینترنت! دقیقاً مثل نامی که روی تابلوی سردر مغازه یا خانه می‌نویسید تا مردم به‌راحتی آن را به خاطر بسپارند.',
+                    color: 'text-purple-300 border-purple-400/50 bg-purple-500/15'
+                },
+                tld: {
+                    title: 'پسوند دامنه (Extension / TLD) — .ir',
+                    desc: 'نوع یا موقعیت جغرافیایی سایت را مشخص می‌کند. مثلاً .ir مخصوص ایران، .com تجاری و بین‌المللی، و .org برای سازمان‌ها است.',
+                    color: 'text-amber-300 border-amber-400/50 bg-amber-500/15'
+                }
+            };
+            const current = partInfo[appState.domainPart];
+
+            return `
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 space-y-5">
+                    <span class="inline-block px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-bold">فصل دوم</span>
+
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">دامنه (Domain) چیست و چه کاری می‌کند؟</h2>
+
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        اگر هاست «خانه» باشد، دامنه <strong>«آدرس پستی و تابلوی سردر خانه»</strong> است. کامپیوترها در اینترنت با اعداد پیچیده‌ای به نام <strong>IP</strong> (مثل <span dir="ltr" class="font-mono text-amber-300">185.143.233.120</span>) همدیگر را پیدا می‌کنند؛ اما چون حفظ کردن این اعداد برای انسان سخت است، از نام دامنه استفاده می‌کنیم!
+                    </p>
+
+                    <!-- کالبدشکافی تعاملی دامنه -->
+                    <div class="glass-card-light rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <span class="text-xs font-bold text-purple-300">🔍 کالبدشکافی تعاملی دامنه (روی هر بخش کلیک کنید):</span>
+                            <button onclick="toggleIpCompare()" class="text-xs px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 font-semibold transition">
+                                ${appState.showIpCompare ? 'نمایش نام دامنه' : 'مقایسه با آدرس IP'}
+                            </button>
+                        </div>
+
+                        ${appState.showIpCompare ? `
+                            <div class="p-4 rounded-xl bg-slate-900/80 border border-amber-400/40 text-center space-y-2">
+                                <div class="text-xs text-slate-400">آدرس واقعی سرور در اینترنت (سخت برای حفظ کردن):</div>
+                                <div dir="ltr" class="text-xl sm:text-2xl font-mono font-bold text-amber-400 tracking-wider">185.143.233.120</div>
+                                <div class="text-xs text-emerald-300">⬇️ با کمک دامنه تبدیل می‌شود به ⬇️</div>
+                                <div dir="ltr" class="text-lg font-mono font-bold text-cyan-300">https://www.mysite.ir</div>
+                            </div>
+                        ` : `
+                            <div dir="ltr" class="flex items-center justify-center flex-wrap gap-1 py-3 px-2 rounded-xl bg-slate-950/70 border border-white/10 font-mono text-base sm:text-xl font-bold">
+                                <span class="text-slate-500">https://</span>
+                                <button onclick="selectDomainPart('sub')" class="px-2.5 py-1 rounded-lg transition-all ${appState.domainPart === 'sub' ? 'bg-cyan-500 text-slate-950 scale-105 shadow-lg' : 'bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30'}">www</button>
+                                <span class="text-slate-500">.</span>
+                                <button onclick="selectDomainPart('name')" class="px-2.5 py-1 rounded-lg transition-all ${appState.domainPart === 'name' ? 'bg-purple-500 text-white scale-105 shadow-lg' : 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30'}">mysite</button>
+                                <button onclick="selectDomainPart('tld')" class="px-2.5 py-1 rounded-lg transition-all ${appState.domainPart === 'tld' ? 'bg-amber-500 text-slate-950 scale-105 shadow-lg' : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'}">.ir</button>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl border ${current.color} transition-all">
+                                <div class="font-bold text-sm mb-1">${current.title}</div>
+                                <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">${current.desc}</div>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectDomainPart(part) {
+            appState.domainPart = part;
+            appState.showIpCompare = false;
+            if (domainCore) {
+                const colMap = { sub: 0x06b6d4, name: 0xa855f7, tld: 0xf59e0b };
+                domainCore.material.emissive.setHex(colMap[part]);
+            }
+            renderChapterContent();
+        }
+
+        function toggleIpCompare() {
+            appState.showIpCompare = !appState.showIpCompare;
+            renderChapterContent();
+        }
+
+        // --- فصل ۳: اتصال دامنه به هاست (DNS) ---
+        function renderChapter3() {
+            const steps = [
+                { id: 1, title: '۱. پرس‌وجو از DNS', desc: 'مرورگر از دفترچه تلفن اینترنت (DNS) می‌پرسد: آدرس mysite.ir کجاست؟' },
+                { id: 2, title: '۲. دریافت IP از Nameserver', desc: 'سیستم DNS از طریق NS1/NS2 آدرس عددی هاست را به مرورگر می‌دهد.' },
+                { id: 3, title: '۳. ارسال درخواست به هاست', desc: 'مرورگر مستقیماً به سراغ هاست می‌رود و فایل‌های سایت را درخواست می‌کند.' },
+                { id: 4, title: '۴. نمایش سایت در مرورگر', desc: 'هاست فایل‌های HTML، CSS و JS را برمی‌گرداند و سایت باز می‌شود!' }
+            ];
+
+            return `
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 space-y-4">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">فصل سوم</span>
+
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">دامنه و هاست چطور به هم متصل می‌شوند؟</h2>
+
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        برای وصل کردن دامنه به هاست، در پنل دامنه دو آدرس به نام <strong>Nameserver</strong> (مثل <span dir="ltr" class="font-mono text-cyan-300">ns1.host.com</span> و <span dir="ltr" class="font-mono text-cyan-300">ns2.host.com</span>) وارد می‌کنیم. از آن لحظه، سیستم <strong>DNS</strong> مثل «دفترچه تلفن هوشمند اینترنت» هر بازدیدکننده را به هاست شما هدایت می‌کند.
+                    </p>
+
+                    <button onclick="startDnsSimulation()" class="btn-gold w-full py-3 rounded-xl text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2">
+                        <span>⚡</span>
+                        <span>شبیه‌سازی اتصال و ارسال درخواست در صحنه سه‌بعدی</span>
+                    </button>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        ${steps.map(s => `
+                            <div id="dns-step-${s.id}" class="glass-card-light rounded-xl p-3 border border-white/10 transition-all ${appState.dnsStep === s.id ? 'active-step-glow' : ''}">
+                                <div class="font-bold text-xs sm:text-sm text-cyan-200 mb-1">${s.title}</div>
+                                <div class="text-[11px] sm:text-xs text-slate-300 leading-relaxed">${s.desc}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function startDnsSimulation() {
+            appState.dnsSimRunning = true;
+            appState.dnsStep = 1;
+            dnsPacketPhase = 1;
+            dnsPacketProgress = 0;
+            if (dnsPacket) {
+                dnsPacket.visible = true;
+                dnsPacket.position.copy(dnsNodes.user);
+            }
+            updateDnsStepUI();
+        }
+
+        function updateDnsStepUI() {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`dns-step-${i}`);
+                if (el) {
+                    if (appState.dnsStep === i) el.classList.add('active-step-glow');
+                    else el.classList.remove('active-step-glow');
+                }
+            }
+        }
+
+        // --- فصل ۴: فرق هاست و سرور ---
+        function renderChapter4() {
+            const isServer = appState.serverView === 'server';
+            return `
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 space-y-4">
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs font-bold">فصل چهارم</span>
+
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">فرق هاست و سرور (Server) چیست؟</h2>
+
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        تصور کنید یک <strong>برج آپارتمانی بزرگ</strong> داریم. کل این ساختمانِ قدرتمند <strong>«سرور»</strong> است؛ اما وقتی این برج را به واحدهای کوچک‌تر و مجزا تقسیم می‌کنیم، هر واحد آپارتمان یک <strong>«هاست»</strong> نامیده می‌شود!
+                    </p>
+
+                    <!-- دکمه‌های سوییچ نمای سه‌بعدی -->
+                    <div class="flex gap-2 p-1.5 rounded-2xl bg-slate-950/60 border border-white/10">
+                        <button onclick="setServerView('server')" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${isServer ? 'bg-cyan-500 text-slate-950 shadow-lg' : 'text-slate-300 hover:text-white'}">
+                            🏢 نمای سرور کامل (کل برج)
+                        </button>
+                        <button onclick="setServerView('host')" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${!isServer ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-slate-300 hover:text-white'}">
+                            🚪 نمای هاست اشتراکی (یک واحد)
+                        </button>
+                    </div>
+
+                    <!-- کارت‌های مقایسه خلاصه -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="glass-card-light rounded-xl p-3">
+                            <div class="text-xs text-slate-400 mb-1">⚙️ منابع (رم و پردازنده)</div>
+                            <div class="text-xs sm:text-sm font-bold text-white">${isServer ? 'کل سخت‌افزار در اختیار شماست' : 'سهم مشخص و کافی برای سایت شما'}</div>
+                        </div>
+                        <div class="glass-card-light rounded-xl p-3">
+                            <div class="text-xs text-slate-400 mb-1">💰 هزینه</div>
+                            <div class="text-xs sm:text-sm font-bold text-white">${isServer ? 'بالا (مناسب پروژه‌های بزرگ)' : 'بسیار اقتصادی و مقرون‌به‌صرفه'}</div>
+                        </div>
+                        <div class="glass-card-light rounded-xl p-3">
+                            <div class="text-xs text-slate-400 mb-1">🛠️ مدیریت فنی</div>
+                            <div class="text-xs sm:text-sm font-bold text-white">${isServer ? 'نیاز به دانش مدیریت سرور (لینوکس)' : 'آماده استفاده با کنترل‌پنل cPanel'}</div>
+                        </div>
+                        <div class="glass-card-light rounded-xl p-3">
+                            <div class="text-xs text-slate-400 mb-1">🎯 کاربرد اصلی</div>
+                            <div class="text-xs sm:text-sm font-bold text-white">${isServer ? 'سایت‌های بسیار پربازدید و خاص' : 'سایت‌های شخصی، شرکتی و فرانت‌اند'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setServerView(view) {
+            appState.serverView = view;
+            renderChapterContent();
+        }
+
+        // --- فصل ۵: شبیه‌ساز تعاملی آپلود در سی‌پنل (فقط فرانت‌اند) ---
+        function renderChapter5() {
+            const step = appState.cpanelStep;
+            return `
+                <div class="glass-panel rounded-3xl p-5 sm:p-7 space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">فصل پنجم • فقط فرانت‌اند (بدون دیتابیس)</span>
+                        <span class="text-xs text-slate-300 font-bold">گام ${step} از ۶</span>
+                    </div>
+
+                    <h2 class="text-xl sm:text-2xl font-black text-white">شبیه‌ساز آپلود سایت روی هاست سی‌پنل (cPanel)</h2>
+
+                    <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                        برای سایت‌های فرانت‌اند (فقط HTML، CSS، JS و تصاویر) هیچ نیازی به دیتابیس یا بک‌اند ندارید! مراحل زیر را به‌صورت عملی در <strong>مینی-سی‌پنل</strong> زیر انجام دهید:
+                    </p>
+
+                    <!-- پنجره شبیه‌ساز مینی-سی‌پنل -->
+                    <div class="rounded-2xl overflow-hidden border border-white/15 bg-slate-950/85 shadow-2xl">
+                        <!-- هدر پنجره -->
+                        <div class="bg-slate-900 px-4 py-2.5 flex items-center justify-between border-b border-white/10">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            </div>
+                            <div dir="ltr" class="text-xs font-mono text-cyan-300 font-bold">cPanel • mysite.ir</div>
+                            <button onclick="resetCpanel()" class="text-[11px] text-slate-400 hover:text-white">شروع مجدد ↺</button>
+                        </div>
+
+                        <!-- بدنه شبیه‌ساز بر اساس گام فعلی -->
+                        <div class="p-4 sm:p-5 space-y-4">
+                            ${renderCpanelStepBody(step)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCpanelStepBody(step) {
+            if (step === 1) {
+                return `
+                    <div class="text-xs sm:text-sm font-bold text-amber-300">گام ۱: آماده‌سازی و فشرده‌سازی فایل‌های سایت</div>
+                    <p class="text-xs text-slate-300">مطمئن شوید صفحه اصلی شما دقیقاً نام <code class="text-cyan-300 font-mono">index.html</code> دارد. سپس همه فایل‌ها را در یک فایل زیپ فشرده کنید:</p>
+                    <div class="flex flex-wrap gap-2 py-2">
+                        <span class="px-2.5 py-1.5 rounded-lg bg-orange-500/20 border border-orange-400/40 text-xs font-mono text-orange-200">📄 index.html</span>
+                        <span class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-xs font-mono text-cyan-200">🎨 style.css</span>
+                        <span class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-xs font-mono text-amber-200">⚡ app.js</span>
+                        <span class="px-2.5 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-xs font-mono text-purple-200">🖼️ images/</span>
+                    </div>
+                    <button onclick="advanceCpanel(2)" class="btn-neon w-full py-2.5 rounded-xl text-white text-sm font-bold">
+                        📦 فشرده‌سازی به فایل site.zip و ورود به سی‌پنل
+                    </button>
+                `;
+            }
+            if (step === 2) {
+                return `
+                    <div class="text-xs sm:text-sm font-bold text-cyan-300">گام ۲: روی آیکون File Manager در داشبورد سی‌پنل کلیک کنید</div>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button onclick="advanceCpanel(3)" class="p-3 rounded-xl bg-cyan-500/20 border-2 border-cyan-400 hover:bg-cyan-500/30 transition text-center active-step-glow">
+                            <div class="text-2xl mb-1">📁</div>
+                            <div class="text-xs font-bold text-white">File Manager</div>
+                        </button>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-center opacity-45">
+                            <div class="text-2xl mb-1">✉️</div>
+                            <div class="text-xs text-slate-300">Email</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-center opacity-45">
+                            <div class="text-2xl mb-1">🔒</div>
+                            <div class="text-xs text-slate-300">SSL/TLS</div>
+                        </div>
+                    </div>
+                `;
+            }
+            if (step === 3) {
+                return `
+                    <div class="text-xs sm:text-sm font-bold text-cyan-300">گام ۳: پوشه حیاتی public_html را باز کنید</div>
+                    <p class="text-xs text-slate-300">فایل‌های سایت باید حتماً داخل پوشه <code class="text-amber-300 font-mono">public_html</code> قرار بگیرند تا در اینترنت نمایش داده شوند.</p>
+                    <div class="space-y-2">
+                        <div class="px-3 py-2 rounded-lg bg-white/5 text-xs text-slate-400 font-mono" dir="ltr">📁 logs</div>
+                        <button onclick="advanceCpanel(4)" class="w-full px-3 py-2.5 rounded-lg bg-amber-500/20 border-2 border-amber-400 text-amber-200 font-mono text-sm font-bold flex items-center justify-between hover:bg-amber-500/30 transition active-step-glow" dir="ltr">
+                            <span>📂 public_html</span>
+                            <span class="text-xs font-sans bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md">کلیک کنید</span>
+                        </button>
+                        <div class="px-3 py-2 rounded-lg bg-white/5 text-xs text-slate-400 font-mono" dir="ltr">📁 tmp</div>
+                    </div>
+                `;
+            }
+            if (step === 4) {
+                return `
+                    <div class="text-xs sm:text-sm font-bold text-cyan-300">گام ۴: آپلود فایل site.zip داخل public_html</div>
+                    <div class="p-3 rounded-xl bg-slate-900 border border-white/10 space-y-3">
+                        <div dir="ltr" class="text-xs font-mono text-slate-400">Path: /home/user/public_html/</div>
+                        ${appState.uploadProgress > 0 ? `
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between text-xs text-cyan-300 font-bold">
+                                    <span>در حال آپلود site.zip ...</span>
+                                    <span>${appState.uploadProgress}%</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 transition-all duration-150" style="width: ${appState.uploadProgress}%"></div>
+                                </div>
+                            </div>
+                        ` : `
+                            <button onclick="simulateUpload()" class="btn-neon w-full py-2.5 rounded-xl text-white text-sm font-bold">
+                                ⬆️ کلیک روی Upload و ارسال site.zip
+                            </button>
+                        `}
+                    </div>
+                `;
+            }
+            if (step === 5) {
+                return `
+                    <div class="text-xs sm:text-sm font-bold text-cyan-300">گام ۵: استخراج فایل‌ها (Extract)</div>
+                    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">
+                        💡 <strong>نکته طلایی:</strong> پس از استخراج، فایل <code class="font-mono text-white">index.html</code> باید مستقیماً داخل <code class="font-mono text-white">public_html</code> باشد، نه داخل یک زیرپوشه اضافی!
+                    </div>
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-white/10">
+                        <span dir="ltr" class="font-mono text-sm text-white">📦 site.zip (2.4 MB)</span>
+                        <button onclick="finishCpanelUpload()" class="btn-gold px-4 py-2 rounded-xl text-slate-950 text-xs sm:text-sm font-extrabold">
+                            ✨ Extract (استخراج)
+                        </button>
+                    </div>
+                `;
+            }
+            // گام ۶: تبریک و پیش‌نمایش زنده
+            return `
+                <div class="text-center space-y-3 py-1">
+                    <div class="text-3xl">🎉🚀✨</div>
+                    <div class="text-base sm:text-lg font-black text-emerald-300">تبریک! وب‌سایت شما با موفقیت آنلاین شد!</div>
+                    <div class="rounded-xl bg-gradient-to-br from-indigo-950 via-purple-900/60 to-cyan-950 border border-emerald-400/40 p-4 text-right space-y-2">
+                        <div dir="ltr" class="text-[11px] font-mono text-emerald-300 bg-black/30 px-2.5 py-1 rounded-md inline-block">🔒 https://mysite.ir</div>
+                        <div class="text-sm font-bold text-white">سلام دنیا! این اولین وب‌سایت آنلاین من است 🌟</div>
+                        <div class="text-xs text-slate-300">فایل index.html مستقیماً از public_html بارگذاری شد و همه جهان می‌توانند آن را ببینند.</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function advanceCpanel(nextStep) {
+            appState.cpanelStep = nextStep;
+            renderChapterContent();
+        }
+
+        function simulateUpload() {
+            appState.uploadProgress = 10;
+            renderChapterContent();
+            const timer = setInterval(() => {
+                appState.uploadProgress += 20;
+                if (appState.uploadProgress >= 100) {
+                    appState.uploadProgress = 100;
+                    clearInterval(timer);
+                    renderChapterContent();
+                    setTimeout(() => {
+                        appState.cpanelStep = 5;
+                        appState.uploadProgress = 0;
+                        renderChapterContent();
+                    }, 400);
+                } else {
+                    renderChapterContent();
+                }
+            }, 180);
+        }
+
+        function finishCpanelUpload() {
+            appState.cpanelStep = 6;
+            renderChapterContent();
+            triggerCelebration3D();
+        }
+
+        function resetCpanel() {
+            appState.cpanelStep = 1;
+            appState.uploadProgress = 0;
+            renderChapterContent();
+        }
+
+        // =====================================================================
+        // ۴. شروع برنامه پس از بارگذاری کامل صفحه
+        // =====================================================================
+        window.onload = function () {
+            initThree();
+            renderNavPills();
+            renderChapterContent();
+            animate();
+        };
+    </script>
+</body>
+</html>
